@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           swift --version
           swift build --build-tests
-          bundle="$(find .build/debug -maxdepth 1 -name '*PackageTests.xctest' -print -quit)"
+          bundle="$(find .build/debug/ -maxdepth 1 -name '*PackageTests.xctest' -print -quit)"
           test -n "$bundle"
           mkdir -p "$RUNNER_TEMP/tests"
           ditto -c -k --keepParent "$bundle" "$RUNNER_TEMP/tests/bundle.zip"
