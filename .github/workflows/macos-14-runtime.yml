@@ -42,7 +42,7 @@ jobs:
 
   run-on-macos-14:
     needs: build-tests
-    runs-on: blacksmith-6vcpu-macos-14
+    runs-on: macos-14
     timeout-minutes: 20
 
     steps:
