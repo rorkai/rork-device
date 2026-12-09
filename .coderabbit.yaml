@@ -2,5 +2,6 @@
 inheritance: true
 
 reviews:
+  high_level_summary: false
   path_filters:
     - "!Sources/RorkDeviceLwIP/Vendor/**"
