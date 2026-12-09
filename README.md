@@ -59,7 +59,7 @@ Add the package to `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/rorkai/rork-device.git", from: "0.9.40"),
+    .package(url: "https://github.com/rorkai/rork-device.git", from: "0.9.41"),
 ]
 ```
 
