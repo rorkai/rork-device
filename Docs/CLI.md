@@ -43,9 +43,12 @@ rorkdevice watch --json
 
 `list` prints one UDID per line. A device reachable over both USB and Wi-Fi
 appears once for each route. `--json` prints an array of UDIDs.
-`--details --json` prints objects with `udid`, the raw `properties` usbmux
-reports, and `connectionType` (`usb` or `network`) when usbmux reports one.
-Treat `connectionType` as optional.
+`--details --json` prints objects with `udid`, `properties`, and
+`connectionType` (`usb` or `network`) when usbmux reports one. Treat
+`connectionType` as optional. `properties` holds the device properties usbmux
+reports, with every value as a string. Numbers become strings, so a
+`ProductID` of 1234 appears as `"1234"`, and nested values are left out. The
+`properties` in `watch` events follow the same rule.
 
 `watch` runs until interrupted and prints one line per attach or detach.
 With `--json` each line is an object with `event` set to `attached` or

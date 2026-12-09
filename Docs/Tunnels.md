@@ -119,8 +119,8 @@ failed request has `"ok":false`, an `error` message and a `failure` object:
 ```
 
 An unknown operation gets a reply with `"ok":false`. Lines that are not valid
-UTF-8, and lines that are empty or hold only spaces and tabs, are skipped
-without a reply. Any other line that is not a valid request gets an
+UTF-8 are skipped without a reply. So are lines that are empty or hold only
+spaces, tabs and other Unicode space characters, such as a no-break space. Any other line that is not a valid request gets an
 `op-error` reply. That includes a line holding only a carriage return. None
 of these stop the process.
 
