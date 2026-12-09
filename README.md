@@ -26,8 +26,8 @@ tests and clear public API boundaries.
   app removal, and CoreDevice process launch and termination.
 - **Host pairing lifecycle** - generate the certificate material required by
   Lockdown, drive the iPhone Trust flow, save accepted records through
-  `usbmuxd`, export complete property lists, validate existing trust, and
-  remove trust from both the device and host.
+  `usbmuxd` with an optional host copy, export complete property lists,
+  validate existing trust, and remove trust from both the device and host.
 - **Developer Mode diagnostics** - read the current AMFI status or reveal the
   Developer Mode setting without enabling it or restarting the device
   automatically.
@@ -159,6 +159,32 @@ let customKey = LockdownValueKey<Int>(
 )
 let count = try await lockdown.value(for: customKey)
 ```
+
+### Host Copy of Pairing Records
+
+`usbmuxd` stores pairing records for every tool on the host, but the Windows
+Apple Mobile Device Service is less reliable at it (2026-12-09). It answers
+`SavePairRecord` with 183 (`ERROR_ALREADY_EXISTS`) instead of replacing a
+stored record, and on some Windows 11 builds it answers `SavePairRecord` or a
+`ReadPairRecord` right after a successful save with 22.
+
+`USBMuxClient.savePairingRecord` handles the first case by deleting the stored
+record and saving again. For the second, give `DeviceClient` a
+`PairingRecordStore`. Pairing then keeps the accepted record in the store
+before saving it through usbmux. If usbmux refuses the save, pairing still
+succeeds and reports `.usbmuxRefusedPairingRecord(code:)`. When usbmux cannot
+return a record, `pairingRecord(for:)` falls back to the stored copy. usbmux
+stays the first source, so a record another tool saved later still wins.
+
+```swift
+let client = DeviceClient(pairingRecordStore: PairingRecordStore())
+```
+
+The `rorkdevice` CLI always uses a store in
+`PairingRecordStore.defaultDirectory`, which is
+`rork-device/PairingRecords` under the user's application support directory.
+Each record is a property list named after the device UDID and readable only
+by the current user, because it holds the host private keys.
 
 ## Paired Companion Devices
 

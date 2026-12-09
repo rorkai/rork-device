@@ -18,6 +18,17 @@ func selectedUSBDevice(
     return selected
 }
 
+extension DeviceClient {
+    /// Creates the client every command uses.
+    ///
+    /// Commands keep a host copy of the pairing records they accept, so a
+    /// later command still authenticates when the Windows Apple Mobile Device
+    /// Service refuses to save or read back a record.
+    static func forCommands() -> DeviceClient {
+        DeviceClient(pairingRecordStore: PairingRecordStore())
+    }
+}
+
 /// Writes pairing phases to stderr so stdout remains command output.
 func writePairingProgress(_ progress: DevicePairingProgress) {
     let message: String
@@ -26,6 +37,9 @@ func writePairingProgress(_ progress: DevicePairingProgress) {
         message = "Waiting for the iPhone to trust this computer."
     case .savingPairingRecord:
         message = "Saving the accepted pairing record."
+    case .usbmuxRefusedPairingRecord(let code):
+        message =
+            "usbmux SavePairRecord failed with code \(code), so the pairing record kept by rorkdevice is used instead."
     }
     guard let data = "rorkdevice: \(message)\n".data(
         using: .utf8
@@ -44,7 +58,7 @@ func openValidatedSavedPairingSession(
     for deviceIdentifier: String,
     label: String
 ) async throws -> DeviceSession {
-    let client = DeviceClient()
+    let client = DeviceClient.forCommands()
     let device = try await selectedUSBDevice(
         from: client,
         matching: deviceIdentifier

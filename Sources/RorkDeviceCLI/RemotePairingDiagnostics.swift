@@ -67,7 +67,7 @@ struct RemotePairingDiagnoseCommand: AsyncParsableCommand {
             at: identityURL
         )
         let recorder = RemotePairingDiagnosticRecorder()
-        let client = DeviceClient()
+        let client = DeviceClient.forCommands()
         let device = try await selectedUSBDevice(
             from: client,
             matching: udid

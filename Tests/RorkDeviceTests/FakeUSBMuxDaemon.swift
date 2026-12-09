@@ -57,6 +57,10 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
     /// the host-record cleanup stage.
     private let removePairingRecordStatus: Int
 
+    /// Answers `SavePairRecord` with the Windows service's 183 while a record
+    /// is stored, until `DeletePairRecord` removes it.
+    private let refusesToReplacePairingRecord: Bool
+
     /// Result the daemon answers `Connect` with. A non-zero result refuses
     /// the connection.
     private let connectStatus: Int
@@ -108,6 +112,12 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
 
     /// Device identifier from the most recent DeletePairRecord request.
     private var _removedPairingRecordIdentifier: String?
+
+    /// Whether the daemon currently holds a record for the device.
+    private var storesPairingRecord: Bool
+
+    /// Number of SavePairRecord requests observed.
+    private var _savePairingRecordAttemptCount = 0
 
     /// Host identifier from the most recent Lockdown Unpair request.
     private var _unpairedHostIdentifier: String?
@@ -221,6 +231,13 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
         return _unpairedHostIdentifier
     }
 
+    /// Number of SavePairRecord requests observed.
+    var savePairingRecordAttemptCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return _savePairingRecordAttemptCount
+    }
+
     /// Number of Lockdown pairing attempts observed.
     var pairingAttemptCount: Int {
         lock.lock()
@@ -246,6 +263,7 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
         systemBUID: String = "fake-system-buid",
         savePairingRecordStatus: Int = 0,
         removePairingRecordStatus: Int = 0,
+        refusesToReplacePairingRecord: Bool = false,
         connectStatus: Int = 0,
         devicePublicKey: Data = testDevicePublicKeyPEM,
         wiFiMACAddress: String = "00:11:22:33:44:55",
@@ -265,6 +283,8 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
         self.systemBUID = systemBUID
         self.savePairingRecordStatus = savePairingRecordStatus
         self.removePairingRecordStatus = removePairingRecordStatus
+        self.refusesToReplacePairingRecord = refusesToReplacePairingRecord
+        self.storesPairingRecord = pairingRecordData != nil
         self.connectStatus = connectStatus
         self.devicePublicKey = devicePublicKey
         self.wiFiMACAddress = wiFiMACAddress
@@ -489,21 +509,14 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
                     context: context
                 )
             case "SavePairRecord":
-                if
-                    let identifier =
+                let status = daemon.answerSavePairingRecord(
+                    identifier:
                         request.dictionary["PairRecordID"] as? String,
-                    let data =
-                        request.dictionary["PairRecordData"] as? Data
-                {
-                    daemon.recordSavedPairingRecord(
-                        identifier: identifier,
-                        data: data,
-                        deviceID:
-                            request.dictionary.uint32("DeviceID")
-                    )
-                }
+                    data: request.dictionary["PairRecordData"] as? Data,
+                    deviceID: request.dictionary.uint32("DeviceID")
+                )
                 sendUSBMuxResponse(
-                    ["Number": daemon.savePairingRecordStatus],
+                    ["Number": status],
                     tag: request.packet.tag,
                     context: context
                 )
@@ -1042,23 +1055,39 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
         lock.unlock()
     }
 
-    /// Replaces the recorded pairing payload and its usbmux attachment.
-    private func recordSavedPairingRecord(
-        identifier: String,
-        data: Data,
+    /// Records a SavePairRecord request and returns the result to answer.
+    ///
+    /// A daemon that refuses to replace records answers 183 and keeps its
+    /// stored record, like the Windows Apple Mobile Device Service.
+    private func answerSavePairingRecord(
+        identifier: String?,
+        data: Data?,
         deviceID: UInt32?
-    ) {
+    ) -> Int {
         lock.lock()
-        _savedPairingRecordIdentifier = identifier
-        _savedPairingRecordData = data
-        _savedPairingRecordDeviceID = deviceID
-        lock.unlock()
+        defer { lock.unlock() }
+        _savePairingRecordAttemptCount += 1
+        if refusesToReplacePairingRecord && storesPairingRecord {
+            return USBMuxOperation.saveRecordAlreadyExistsResult
+        }
+        if let identifier, let data {
+            _savedPairingRecordIdentifier = identifier
+            _savedPairingRecordData = data
+            _savedPairingRecordDeviceID = deviceID
+        }
+        if savePairingRecordStatus == 0 {
+            storesPairingRecord = true
+        }
+        return savePairingRecordStatus
     }
 
     /// Records the host pairing-record key requested for deletion.
     private func recordRemovedPairingRecord(identifier: String) {
         lock.lock()
         _removedPairingRecordIdentifier = identifier
+        if removePairingRecordStatus == 0 {
+            storesPairingRecord = false
+        }
         lock.unlock()
     }
 

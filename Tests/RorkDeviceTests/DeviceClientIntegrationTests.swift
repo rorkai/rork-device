@@ -135,6 +135,120 @@ final class DeviceClientIntegrationTests: XCTestCase {
         )
     }
 
+    func testPairingKeepsTheAcceptedRecordWhenUSBMuxRefusesIt() async throws {
+        let daemon = try FakeUSBMuxDaemon(
+            savePairingRecordStatus: 22,
+            pairingResponses: [
+                [
+                    "Request": "Pair",
+                    "EscrowBag": Data([7, 8, 9]),
+                ]
+            ]
+        )
+        defer { daemon.stop() }
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = PairingRecordStore(directory: directory)
+        let client = DeviceClient(
+            usbmuxClient: USBMuxClient(
+                host: "127.0.0.1",
+                port: daemon.port
+            ),
+            pairingRecordStore: store
+        )
+        let progress = EventRecorder<DevicePairingProgress>()
+        let devices = try await client.discoverDevices()
+        let device = try XCTUnwrap(devices.first)
+
+        let pairingRecord = try await client.pair(
+            with: device,
+            trustTimeout: .seconds(1),
+            retryInterval: .milliseconds(1)
+        ) {
+            progress.append($0)
+        }
+
+        XCTAssertEqual(
+            progress.values,
+            [.savingPairingRecord, .usbmuxRefusedPairingRecord(code: 22)]
+        )
+        XCTAssertEqual(
+            try store.record(for: device.identifier),
+            pairingRecord
+        )
+    }
+
+    func testPairingWithoutAStoreReportsUSBMuxRefusal() async throws {
+        let daemon = try FakeUSBMuxDaemon(
+            savePairingRecordStatus: 22,
+            pairingResponses: [
+                [
+                    "Request": "Pair",
+                    "EscrowBag": Data([7, 8, 9]),
+                ]
+            ]
+        )
+        defer { daemon.stop() }
+        let client = DeviceClient(
+            usbmuxClient: USBMuxClient(
+                host: "127.0.0.1",
+                port: daemon.port
+            )
+        )
+        let devices = try await client.discoverDevices()
+        let device = try XCTUnwrap(devices.first)
+
+        await XCTAssertThrowsErrorAsync({
+            _ = try await client.pair(
+                with: device,
+                trustTimeout: .seconds(1),
+                retryInterval: .milliseconds(1)
+            )
+        }) { error in
+            XCTAssertEqual(
+                error as? RorkDeviceError,
+                .usbmuxResult(operation: .savePairRecord, code: 22)
+            )
+        }
+    }
+
+    func testPairingRecordFallsBackToTheStoredCopyWhenUSBMuxCannotReadIt() async throws {
+        let storedRecord = try testPairingRecord()
+        let daemon = try FakeUSBMuxDaemon(
+            pairingRecordData: try storedRecord.propertyListData(
+                format: .binary
+            ),
+            pairingRecordStatus: 22
+        )
+        defer { daemon.stop() }
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = PairingRecordStore(directory: directory)
+        let client = DeviceClient(
+            usbmuxClient: USBMuxClient(
+                host: "127.0.0.1",
+                port: daemon.port
+            ),
+            pairingRecordStore: store
+        )
+
+        await XCTAssertThrowsErrorAsync({
+            _ = try await client.pairingRecord(for: "fake-device-1")
+        }) { error in
+            XCTAssertEqual(
+                error as? RorkDeviceError,
+                .usbmuxResult(operation: .readPairRecord, code: 22)
+            )
+        }
+
+        try store.save(storedRecord)
+
+        let pairingRecord = try await client.pairingRecord(
+            for: "fake-device-1"
+        )
+        XCTAssertEqual(pairingRecord, storedRecord)
+    }
+
     func testPairingTrustTimeoutCapsLongRetryInterval() async throws {
         let daemon = try FakeUSBMuxDaemon()
         defer { daemon.stop() }
@@ -699,6 +813,16 @@ private func testPairingRecord(escrowBag: Data? = nil) throws -> PairingRecord {
             options: 0
         )
     )
+}
+
+private func temporaryDirectory() throws -> URL {
+    let url = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(
+        at: url,
+        withIntermediateDirectories: true
+    )
+    return url
 }
 
 private func temporaryFile(contents: Data) throws -> URL {

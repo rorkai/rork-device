@@ -194,6 +194,11 @@ public final class USBMuxClient: Sendable {
     /// clients, Finder, and other host tools consistent with the newly trusted
     /// identity.
     ///
+    /// The saved record replaces any record already stored for the device.
+    /// The Windows Apple Mobile Device Service refuses to overwrite one, so
+    /// when it answers with ``USBMuxOperation/saveRecordAlreadyExistsResult``
+    /// the stored record is removed and the save is sent again.
+    ///
     /// Use `savePairingRecord(_:forDeviceID:)` when the record was freshly
     /// accepted by an attached device.
     ///
@@ -244,11 +249,21 @@ public final class USBMuxClient: Sendable {
         if let deviceID {
             requestValues["DeviceID"] = deviceID
         }
-        let response = try await request(requestValues)
-        try validateUSBMuxResult(
-            response,
-            operation: .savePairRecord
-        )
+        do {
+            try validateUSBMuxResult(
+                try await request(requestValues),
+                operation: .savePairRecord
+            )
+        } catch RorkDeviceError.usbmuxResult(
+            operation: .savePairRecord,
+            code: USBMuxOperation.saveRecordAlreadyExistsResult
+        ) {
+            try await removePairingRecord(for: pairingRecord.udid)
+            try validateUSBMuxResult(
+                try await request(requestValues),
+                operation: .savePairRecord
+            )
+        }
     }
 
     /// Removes the host pairing record stored by the local usbmux daemon.

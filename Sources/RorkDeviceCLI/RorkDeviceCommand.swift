@@ -227,7 +227,7 @@ struct ConnectionOptions: ParsableArguments {
                 gatewayHost: userspaceGatewayHost,
                 gatewayPort: userspaceGatewayPort
             )
-            return try await DeviceClient().connect(
+            return try await DeviceClient.forCommands().connect(
                 toRemoteServicesUsing: transport,
                 discoveryPort: remoteServiceDiscoveryPort,
                 label: label
@@ -243,7 +243,7 @@ struct ConnectionOptions: ParsableArguments {
     /// host and therefore continue to require `--pairing-record`.
     func connectedSession(
         label: String = "rorkdevice",
-        client: DeviceClient = DeviceClient()
+        client: DeviceClient = DeviceClient.forCommands()
     ) async throws -> (
         session: DeviceSession,
         deviceIdentifier: String
@@ -259,7 +259,7 @@ struct ConnectionOptions: ParsableArguments {
 
     /// Resolves one stable Lockdown route and its pairing record without opening TLS.
     func lockdownTarget(
-        using client: DeviceClient = DeviceClient()
+        using client: DeviceClient = DeviceClient.forCommands()
     ) async throws -> (
         device: Device,
         pairingRecord: PairingRecord
@@ -408,7 +408,7 @@ struct List: AsyncParsableCommand {
     var json = false
 
     func run() async throws {
-        let discoveredDevices = try await DeviceClient().discoverDevices()
+        let discoveredDevices = try await DeviceClient.forCommands().discoverDevices()
         let devices = usb
             ? discoveredDevices.filter(isUSBDevice)
             : discoveredDevices
@@ -508,7 +508,7 @@ struct Watch: AsyncParsableCommand {
     var json = false
 
     func run() async throws {
-        for try await event in DeviceClient().deviceEvents() {
+        for try await event in DeviceClient.forCommands().deviceEvents() {
             if json {
                 var data = try deviceEventJSON(event)
                 data.append(0x0a)
@@ -612,7 +612,7 @@ struct PairingEstablish: AsyncParsableCommand {
 
     /// Runs the complete pairing transaction and reports user-action phases.
     func run() async throws {
-        let client = DeviceClient()
+        let client = DeviceClient.forCommands()
         let device = try await selectedUSBDevice(
             from: client,
             matching: udid
@@ -660,7 +660,7 @@ struct PairingExport: AsyncParsableCommand {
 
     /// Writes a complete XML property list without narrowing its fields.
     func run() async throws {
-        let client = DeviceClient()
+        let client = DeviceClient.forCommands()
         let device = try await selectedUSBDevice(
             from: client,
             matching: udid
@@ -699,7 +699,7 @@ struct PairingRemove: AsyncParsableCommand {
     /// Output is written only after both stages succeed, so scripts never
     /// mistake a device-only revocation or host-storage failure for completion.
     func run() async throws {
-        let client = DeviceClient()
+        let client = DeviceClient.forCommands()
         let device = try await selectedUSBDevice(
             from: client,
             matching: udid
@@ -1482,10 +1482,10 @@ struct TunnelStartCommand: AsyncParsableCommand {
                     of: pinned.deviceIdentifier,
                     upTo: delay,
                     initialAttachments: {
-                        Set(try await DeviceClient().discoverDevices().map(\.identifier))
+                        Set(try await DeviceClient.forCommands().discoverDevices().map(\.identifier))
                     },
                     deviceEvents: {
-                        DeviceClient().deviceEvents()
+                        DeviceClient.forCommands().deviceEvents()
                     }
                 )
                 if outcome == .reattached {
@@ -1541,7 +1541,7 @@ struct TunnelStartCommand: AsyncParsableCommand {
             try await serve(cycle)
             return
         }
-        let shared = try await DeviceClient().connect(
+        let shared = try await DeviceClient.forCommands().connect(
             toRemoteServicesUsing: cycle.network,
             discoveryPort: cycle.network.configuration.serviceDiscoveryPort,
             label: "rorkdevice-agent"

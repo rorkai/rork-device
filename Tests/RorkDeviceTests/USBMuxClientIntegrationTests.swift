@@ -159,6 +159,40 @@ final class USBMuxClientIntegrationTests: XCTestCase {
         }
     }
 
+    func testSaveReplacesARecordTheDaemonRefusesToOverwrite() async throws {
+        let pairingRecord = try PairingRecord.parse(
+            PropertyListSerialization.data(
+                fromPropertyList: [
+                    "UDID": "fake-device-1",
+                    "HostID": "host-2",
+                    "SystemBUID": "system-1",
+                ],
+                format: .binary,
+                options: 0
+            )
+        )
+        let daemon = try FakeUSBMuxDaemon(
+            pairingRecordData: Data([1]),
+            refusesToReplacePairingRecord: true
+        )
+        defer { daemon.stop() }
+        let client = USBMuxClient(host: "127.0.0.1", port: daemon.port)
+
+        try await client.savePairingRecord(pairingRecord)
+
+        XCTAssertEqual(
+            daemon.removedPairingRecordIdentifier,
+            "fake-device-1"
+        )
+        XCTAssertEqual(daemon.savePairingRecordAttemptCount, 2)
+        XCTAssertEqual(
+            try PairingRecord.parse(
+                XCTUnwrap(daemon.savedPairingRecordData)
+            ),
+            pairingRecord
+        )
+    }
+
     func testRemovesPairingRecord() async throws {
         let daemon = try FakeUSBMuxDaemon()
         defer { daemon.stop() }
