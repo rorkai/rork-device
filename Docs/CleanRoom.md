@@ -1,6 +1,6 @@
 # Clean-room development
 
-rorkdevice talks to iPhones and iPads over usbmux, lockdown, RemoteXPC and the Apple services built on them. It is developed clean room, which means that how a device or a service behaves is learned by watching it and from published documentation, not from another implementation of the same protocols. This page lists the sources that allows, the ones it rules out, and how a pull request shows where a behavior came from.
+rorkdevice talks to iPhones and iPads over usbmux, lockdown, RemoteXPC and the Apple services built on them. It is developed clean room, which means that how a device or a service behaves is learned by watching it and from published documentation, not from another implementation of the same protocols. This page lists the sources that rule allows, the ones it rules out, and how a pull request shows where a behavior came from.
 
 ## Sources you can use
 
