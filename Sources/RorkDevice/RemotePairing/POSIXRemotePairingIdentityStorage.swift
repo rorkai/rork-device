@@ -36,9 +36,13 @@ struct POSIXRemotePairingIdentityStorage:
 
         try writeNewFile(data, to: temporaryURL)
         if fileExists(at: url) {
+            // By default the replaced file keeps the old file's permissions,
+            // which could leave new credentials readable by other users.
             _ = try fileManager.replaceItemAt(
                 url,
-                withItemAt: temporaryURL
+                withItemAt: temporaryURL,
+                backupItemName: nil,
+                options: .usingNewMetadataOnly
             )
         } else {
             try fileManager.moveItem(at: temporaryURL, to: url)

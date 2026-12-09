@@ -648,6 +648,15 @@ rorkdevice tunnel start --udid DEVICE-UDID --identity selfIdentity.plist --recon
 rorkdevice tunnel start --udid DEVICE-UDID --identity selfIdentity.plist --reconnect --exit-when-stdin-closes
 ```
 
+`pairing establish` also keeps rorkdevice's own copy of each pairing record it
+creates, readable only by the current user. The copy lives in
+`%LOCALAPPDATA%\rorkdevice\pairing-records` on Windows and in
+`~/Library/Application Support/rorkdevice/pairing-records` on macOS. Later
+commands use it before the record usbmux holds, so a pairing keeps working when
+Apple Mobile Device Service on Windows refuses to store or return the record.
+`pairing remove` deletes the copy too. Library callers opt in by passing a
+`HostPairingRecordStore` to `DeviceClient`.
+
 `image mount` and `image auto` need only a Lockdown route, such as `--udid`.
 When the image's `BuildManifest.plist` has no personalized identity for the
 device, as for an iPhone released after the image, they install the image's

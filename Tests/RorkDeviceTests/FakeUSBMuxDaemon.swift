@@ -51,6 +51,10 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
     /// Optional usbmux result code returned after saving a pairing record.
     private let savePairingRecordStatus: Int
 
+    /// Result codes answered to the first saves, in order, before
+    /// `savePairingRecordStatus` applies.
+    private var savePairingRecordStatuses: [Int]
+
     /// usbmux result code returned after removing a pairing record.
     ///
     /// Zero represents success. Nonzero values exercise error propagation from
@@ -117,6 +121,9 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
 
     /// Number of Lockdown pairing attempts observed.
     private var _pairingAttemptCount = 0
+
+    /// Pair-record request types in the order the daemon received them.
+    private var _pairRecordRequests: [String] = []
 
     /// Ephemeral listener port, or zero after shutdown.
     var port: UInt16 {
@@ -228,6 +235,11 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
         return _pairingAttemptCount
     }
 
+    /// Pair-record request types in the order the daemon received them.
+    var pairRecordRequests: [String] {
+        lock.withLock { _pairRecordRequests }
+    }
+
     /// Starts a loopback daemon with injectable protocol responses and records.
     init(
         secureLockdown: Bool = false,
@@ -245,6 +257,7 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
         pairingRecordStatus: Int? = nil,
         systemBUID: String = "fake-system-buid",
         savePairingRecordStatus: Int = 0,
+        savePairingRecordStatuses: [Int] = [],
         removePairingRecordStatus: Int = 0,
         connectStatus: Int = 0,
         devicePublicKey: Data = testDevicePublicKeyPEM,
@@ -264,6 +277,7 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
         self.pairingRecordStatus = pairingRecordStatus
         self.systemBUID = systemBUID
         self.savePairingRecordStatus = savePairingRecordStatus
+        self.savePairingRecordStatuses = savePairingRecordStatuses
         self.removePairingRecordStatus = removePairingRecordStatus
         self.connectStatus = connectStatus
         self.devicePublicKey = devicePublicKey
@@ -462,6 +476,7 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
                     close(context: context)
                 }
             case "ReadPairRecord":
+                daemon.recordPairRecordRequest("ReadPairRecord")
                 guard let pairingRecordData = daemon.pairingRecordData
                 else {
                     sendUSBMuxResponse(
@@ -503,7 +518,7 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
                     )
                 }
                 sendUSBMuxResponse(
-                    ["Number": daemon.savePairingRecordStatus],
+                    ["Number": daemon.nextSavePairingRecordStatus()],
                     tag: request.packet.tag,
                     context: context
                 )
@@ -1059,7 +1074,26 @@ final class FakeUSBMuxDaemon: @unchecked Sendable {
     private func recordRemovedPairingRecord(identifier: String) {
         lock.lock()
         _removedPairingRecordIdentifier = identifier
+        _pairRecordRequests.append("DeletePairRecord")
         lock.unlock()
+    }
+
+    /// Records one pair-record request type.
+    private func recordPairRecordRequest(_ messageType: String) {
+        lock.withLock {
+            _pairRecordRequests.append(messageType)
+        }
+    }
+
+    /// Returns the result for the next save and logs the request.
+    private func nextSavePairingRecordStatus() -> Int {
+        lock.withLock {
+            _pairRecordRequests.append("SavePairRecord")
+            guard !savePairingRecordStatuses.isEmpty else {
+                return savePairingRecordStatus
+            }
+            return savePairingRecordStatuses.removeFirst()
+        }
     }
 
     /// Records the host identity carried by a Lockdown Unpair request.
