@@ -62,7 +62,10 @@ If the copy cannot be saved, the command warns and goes on with usbmuxd.
 The copy wins over usbmuxd because it is the record this computer paired
 last. If `pairing establish` can neither replace nor remove an older copy, it
 fails and names the file, because later commands would keep loading that old
-record. Delete the file and run the commands again.
+record. Delete the file and run the commands again. If usbmuxd also refuses
+the new record, the command fails with the usbmuxd error and does not name
+the file. The old copy can still be there in that case. It is the file named
+after the device's UDID in the `pairing-records` directory above.
 
 ### In Swift
 
@@ -152,5 +155,7 @@ try await RemotePairingTrust.establishIfNeeded(
 )
 ```
 
-`network` is a `CoreDeviceUserspaceNetwork` or any other `DeviceTransport`
-that reaches the tunnel. [Tunnels](Tunnels.md) shows the whole sequence.
+Here `network` is a `CoreDeviceUserspaceNetwork`. Any other `DeviceTransport`
+that reaches the tunnel works too, but it has no `configuration`, so pass the
+tunnel's RSD port as `discoveryPort` yourself. [Tunnels](Tunnels.md) shows the
+whole sequence.
