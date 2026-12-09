@@ -191,8 +191,7 @@ final class RorkDeviceFailureTests: XCTestCase {
             RorkDeviceError.usbmuxResult(operation: .connect, code: 2)
         )
         XCTAssertEqual(disconnected.code, .deviceDisconnected)
-        XCTAssertEqual(disconnected.message, "Transport error: usbmux Connect failed with code 2.")
-        XCTAssertEqual(disconnected.details, .init(status: 2))
+        XCTAssertEqual(disconnected.details, .init(status: 2, usbmuxOperation: "Connect"))
 
         XCTAssertEqual(
             RorkDeviceFailure(RorkDeviceError.usbmuxResult(operation: .connect, code: 3)).code,
@@ -202,6 +201,42 @@ final class RorkDeviceFailureTests: XCTestCase {
             RorkDeviceFailure(RorkDeviceError.usbmuxResult(operation: .readPairRecord, code: 2)).code,
             .transport
         )
+    }
+
+    /// The same result number means different things per request and per
+    /// host, so the text names a reason only where one is known.
+    func testUSBMuxRefusalTextDependsOnRequestCodeAndHost() {
+        let cases: [(USBMuxOperation, Int, USBMuxEndpointPlatform, String)] = [
+            (.readPairRecord, 2, .posix,
+             "usbmuxd refused to read the pairing record for this device because it stores none (code 2)."),
+            (.readPairRecord, 22, .posix,
+             "usbmuxd refused to read the pairing record for this device (code 22)."),
+            (.connect, 2, .posix,
+             "usbmuxd refused to connect to the device because the device is no longer attached (code 2)."),
+            (.connect, 3, .posix,
+             "usbmuxd refused to connect to the device because the device refused a connection on the requested port (code 3)."),
+            (.deletePairRecord, 2, .posix,
+             "usbmuxd refused to delete the pairing record for this device (code 2)."),
+            (.readPairRecord, 22, .windows,
+             "Apple Mobile Device Service refused to read the pairing record for this device (Windows error ERROR_BAD_COMMAND, code 22). The service gives this answer for several seconds after a pairing record is saved."),
+            (.savePairRecord, 183, .windows,
+             "Apple Mobile Device Service refused to save the pairing record for this device because it already stores one (Windows error ERROR_ALREADY_EXISTS, code 183)."),
+            (.readPairRecord, 2, .windows,
+             "Apple Mobile Device Service refused to read the pairing record for this device (Windows error ERROR_FILE_NOT_FOUND, code 2)."),
+            (.deletePairRecord, 5, .windows,
+             "Apple Mobile Device Service refused to delete the pairing record for this device (Windows error code 5)."),
+            (.connect, 2, .windows,
+             "Apple Mobile Device Service refused to connect to the device (code 2)."),
+            (.listen, 22, .windows,
+             "Apple Mobile Device Service refused to report devices attaching and detaching (code 22)."),
+        ]
+        for (operation, code, platform, expected) in cases {
+            XCTAssertEqual(
+                operation.refusalDescription(code: code, platform: platform),
+                expected,
+                "\(operation.rawValue) \(code) on \(platform)"
+            )
+        }
     }
 
     func testAMissingServiceNamesTheService() {

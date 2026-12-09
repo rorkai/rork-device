@@ -183,6 +183,10 @@ public struct RorkDeviceFailure: Equatable, Sendable, Codable {
         /// such as 3892346901 (`0xE8008015`).
         public var installationResultCode: UInt32?
 
+        /// usbmux request the service refused, such as `ReadPairRecord`.
+        /// `status` then holds the service's result code for it.
+        public var usbmuxOperation: String?
+
         /// Creates details from the fields that apply.
         public init(
             deviceIdentifier: String? = nil,
@@ -194,7 +198,8 @@ public struct RorkDeviceFailure: Equatable, Sendable, Codable {
             retryAfterMilliseconds: Int64? = nil,
             port: UInt16? = nil,
             serviceName: String? = nil,
-            installationResultCode: UInt32? = nil
+            installationResultCode: UInt32? = nil,
+            usbmuxOperation: String? = nil
         ) {
             self.deviceIdentifier = deviceIdentifier
             self.streamIdentifier = streamIdentifier
@@ -206,6 +211,7 @@ public struct RorkDeviceFailure: Equatable, Sendable, Codable {
             self.port = port
             self.serviceName = serviceName
             self.installationResultCode = installationResultCode
+            self.usbmuxOperation = usbmuxOperation
         }
 
         /// Whether no field is set, in which case the failure omits details.
@@ -378,8 +384,8 @@ extension RorkDeviceError: RorkDeviceFailureConvertible {
                 deviceErrorCode: error.code.rawValue,
                 installationResultCode: error.resultCode
             )
-        case let .usbmuxResult(_, code):
-            return .init(status: Int64(code))
+        case let .usbmuxResult(operation, code):
+            return .init(status: Int64(code), usbmuxOperation: operation.rawValue)
         case let .serviceNotAdvertised(serviceName):
             return .init(serviceName: serviceName)
         case let .misagentStatus(status):

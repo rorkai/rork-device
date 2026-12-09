@@ -40,9 +40,9 @@ In Swift, `RorkDeviceFailure(error)` classifies any thrown error.
 prints. `details` appears when the error carries typed values. The possible
 fields are `deviceIdentifier`, `streamIdentifier`, `http2ErrorCode`, `status`,
 `deviceErrorCode`, `rejectionCode`, `retryAfterMilliseconds`, `port`,
-`serviceName` and `installationResultCode`. `cause` appears when the failure
-reports an earlier one, such as the tunnel loss behind a request that waited
-too long.
+`serviceName`, `installationResultCode` and `usbmuxOperation`. `cause`
+appears when the failure reports an earlier one, such as the tunnel loss
+behind a request that waited too long.
 
 A code keeps its meaning across releases, and new codes may be added. Treat a
 code you don't know like `unknown`. `RorkDeviceFailure` is `Codable`, and
@@ -98,3 +98,19 @@ means result `0xE8008021`, `provisioning-profile-rejected` means result
 `0xE8008015`, and `os-version-too-low` means error `DeviceOSVersionTooLow`.
 Everything else is `installation-failed`, so match `deviceErrorCode` and
 `installationResultCode` for those.
+
+When usbmuxd or Apple Mobile Device Service refuses a request, the failure
+names the refused request in `details.usbmuxOperation`, such as
+`ReadPairRecord` or `Connect`, and its result code in `details.status`.
+
+```json
+{"code":"transport","details":{"status":2,"usbmuxOperation":"ReadPairRecord"},"message":"usbmuxd refused to read the pairing record for this device because it stores none (code 2)."}
+```
+
+Read `status` together with the request and the host. The same number can
+mean different things for two requests, and Apple Mobile Device Service on
+Windows answers pairing-record requests with Win32 error codes, which
+Microsoft documents. There, 22 is `ERROR_BAD_COMMAND`, which the service
+returns to `ReadPairRecord` for several seconds after a record is saved, and
+183 is `ERROR_ALREADY_EXISTS`. `device-disconnected` is the only usbmux
+result with its own code.
