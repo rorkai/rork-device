@@ -81,8 +81,8 @@ fix, such as invalid options or an unreadable identity file.
 A program that starts `rorkdevice tunnel start` as a child process should
 pass `--exit-when-stdin-closes` and keep a pipe open to the child's standard
 input. When the parent exits or crashes, the pipe closes, and the tunnel
-shuts down within about five seconds. That way a tunnel never outlives the
-program that started it.
+shuts down within about five seconds. That way a tunnel does not outlive the
+program that started it. Serving mode adds one exception, described below.
 
 ### Serving requests
 
@@ -118,10 +118,11 @@ failed request has `"ok":false`, an `error` message and a `failure` object:
 <- {"id":"5","event":"op-result","ok":false,"error":"RemoteXPC reset HTTP/2 stream 3 with error code 5.","failure":{"code":"stream-reset","message":"RemoteXPC reset HTTP/2 stream 3 with error code 5.","details":{"streamIdentifier":3,"http2ErrorCode":5}}}
 ```
 
-An unknown operation gets a reply with `"ok":false`. A nonblank UTF-8 line
-that is not a valid request gets an `op-error` reply. Blank lines and lines
-that are not valid UTF-8 are skipped without a reply. None of these stop the
-process.
+An unknown operation gets a reply with `"ok":false`. Lines that are not valid
+UTF-8, and lines that are empty or hold only spaces and tabs, are skipped
+without a reply. Any other line that is not a valid request gets an
+`op-error` reply. That includes a line holding only a carriage return. None
+of these stop the process.
 
 End-of-file on standard input also stops a serving process, but it first
 cancels the requests still running and waits for them to end. The
