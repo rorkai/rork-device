@@ -171,8 +171,10 @@ stored record, and on some Windows 11 builds it answers `SavePairRecord` or a
 `USBMuxClient.savePairingRecord` handles the first case by deleting the stored
 record and saving again. For the second, give `DeviceClient` a
 `PairingRecordStore`. Pairing then keeps the accepted record in the store
-before saving it through usbmux. If usbmux refuses the record, pairing still
-succeeds and reports `.usbmuxRefusedPairingRecord(code:)`. `pairingRecord(for:)`
+before saving it through usbmux. If usbmux refuses the record after the store
+saved it, pairing still succeeds and reports
+`.usbmuxRefusedPairingRecord(code:)`. If the store could not save it, the
+usbmux error is thrown, as it is without a store. `pairingRecord(for:)`
 returns the stored copy without asking usbmux, because it is the record this
 client paired last, while usbmux may still hold an older one it refused to
 replace. usbmux supplies records only for devices the client has not paired,
@@ -187,7 +189,10 @@ The `rorkdevice` CLI always uses a store in
 `PairingRecordStore.defaultDirectory`, which is
 `rork-device/PairingRecords` under the user's application support directory.
 Each record is a property list named after the device UDID and readable only
-by the current user, because it holds the host private keys.
+by the current user, because it holds the host private keys. A failed save
+removes the device's earlier copy. If the directory refuses deletes as well,
+that copy keeps winning over usbmux, so restore write access to the directory
+and delete the device's file before pairing again.
 
 ## Paired Companion Devices
 
