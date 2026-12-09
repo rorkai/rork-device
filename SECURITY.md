@@ -34,4 +34,6 @@ These are the parts that need care.
 - **Disk images are checked before use.** `image auto` downloads only over
   HTTPS, refuses redirects to plain HTTP, and checks the archive against the
   SHA-256 you pass before it extracts anything. Choose the source and the
-  digest yourself.
+  digest yourself. That check covers downloads only. A cached image for the
+  same digest is mounted without checking it again, so keep the cache
+  directory writable only by you.

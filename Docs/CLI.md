@@ -87,8 +87,9 @@ rorkdevice uninstall com.example.app
 ```
 
 `apps list` shows user apps by default. `--type` also accepts `system`,
-`internal` and `all`. With `--json` each entry carries `bundleIdentifier`,
-`displayName`, `version` and `buildVersion`.
+`internal` and `all`. With `--json` each entry can carry `bundleIdentifier`,
+`displayName`, `version` and `buildVersion`. A field is left out when the
+device does not report it.
 
 `install` uploads the IPA to `/PublicStaging` through AFC and asks
 InstallationProxy to install it from there.

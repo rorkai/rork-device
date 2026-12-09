@@ -23,9 +23,9 @@ Developer Disk Image.
 
 It is for people who build developer tools, such as build systems, device
 farms, test runners, and desktop or web apps that put an app on a physical
-device. The
-`RorkDevice` library gives a Swift app the same operations as the CLI, and
-the optional `RorkDeviceWeb` library runs them in a browser over WebUSB.
+device. The `RorkDevice` library gives a Swift app the same operations as
+the CLI. The optional `RorkDeviceWeb` library brings pairing, app listing,
+file transfer and installs to a browser over WebUSB.
 
 The package is written from scratch in Swift as a clean-room
 implementation. It does not wrap another device library.
@@ -104,7 +104,7 @@ rorkdevice install App.ipa --bundle-identifier com.example.app
 rorkdevice uninstall com.example.app
 ```
 
-Most commands take `--json` for scripting. The [CLI reference](Docs/CLI.md)
+Many commands take `--json` for scripting. The [CLI reference](Docs/CLI.md)
 lists every command.
 
 ## Use the library

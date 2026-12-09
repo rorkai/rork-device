@@ -108,7 +108,8 @@ try await session.uninstallApplication(bundleIdentifier: "com.example.app")
 
 `installApplication` uploads the IPA to `/PublicStaging` and then installs it.
 An overload takes the IPA as `Data`. When the device refuses, the error
-carries an `InstallationError` with the device's error name and result code.
+carries an `InstallationError` with the device's error name. Its `resultCode`
+is set only when the device sends one.
 
 `launchApplication(bundleIdentifier:options:)` and
 `terminateApplication(bundleIdentifier:)` need a session opened through a
@@ -152,12 +153,16 @@ error without matching its message, classify it:
 
 ```swift
 do {
-    try await session.installApplication(at: ipaURL, bundleIdentifier: bundleIdentifier)
+    try await session.installApplication(
+        at: URL(fileURLWithPath: "App.ipa"),
+        bundleIdentifier: "com.example.app"
+    )
 } catch {
     let failure = RorkDeviceFailure(error)
-    if failure.code == .appLimitReached {
-        print("Remove an app first.")
+    guard failure.code == .appLimitReached else {
+        throw error
     }
+    print("Remove an app first.")
 }
 ```
 

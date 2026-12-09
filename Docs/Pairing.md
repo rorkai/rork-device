@@ -16,7 +16,6 @@ two kinds of trust.
 rorkdevice pairing establish
 rorkdevice pairing validate
 rorkdevice pairing export --output pairing.plist
-rorkdevice pairing remove
 ```
 
 `pairing establish` creates a new host identity, shows the Trust dialog on
@@ -30,9 +29,11 @@ dialog. Use it to test a record before relying on it.
 
 `pairing export` writes the complete stored record as an XML property list,
 to standard output or to `--output`. Pass that file to `--pairing-record` to
-connect without usbmuxd, for example over `--host` and `--port`.
+connect without usbmuxd, for example over `--host` and `--port`. The file
+holds the host's private key, and `--output` writes it with your default file
+permissions. Keep it where only you can read it.
 
-`pairing remove` asks the device to forget this computer first, and then
+To undo a pairing, run `rorkdevice pairing remove`. It asks the device to forget this computer first, and then
 deletes rorkdevice's copy and the record usbmuxd stores. If the device
 refuses, both records stay so you can try again.
 
@@ -101,8 +102,8 @@ copy when there is one, and `unpair(from:)` removes it too.
 rorkdevice tunnel start --identity remote-pairing.plist
 ```
 
-The file is created the first time with a new Ed25519 identity, and reused
-after that. It holds a private key, so it is written with owner-only
+`tunnel start` creates the file the first time with a new Ed25519 identity,
+and reuses it after that. It holds a private key, so it is written with owner-only
 permissions. Keep one identity per computer and keep the file. The device
 remembers the identity, and a new one needs a new approval.
 
@@ -124,7 +125,8 @@ error even with `--json`. `--refresh-lockdown-pairing` replaces the host pairing
 which shows the Trust dialog on the device.
 
 `remote-pairing trust` runs only the trust step, against a tunnel that is
-already running:
+already running. It reads the identity file and does not create one, so the
+file must already exist:
 
 ```sh
 rorkdevice remote-pairing trust \
