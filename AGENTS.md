@@ -10,7 +10,7 @@ Explain a change through rorkdevice itself and the systems it talks to, such as 
 
 ## Work clean room
 
-rorkdevice is developed clean room. Learn how a device or an Apple service behaves by running rorkdevice against it and from published documentation. Don't open, read, port or translate another implementation of these protocols in any language, Swift included, and don't ask a code-search or code-wiki service to summarize one. [Docs/CleanRoom.md](Docs/CleanRoom.md) lists the sources you can use and explains how to show in a pull request where a behavior came from.
+rorkdevice is developed clean room. Learn how a device or an Apple service behaves by running rorkdevice against it and from published documentation. You can also run another tool against the same device as a black box and compare the replies, as long as you don't read its code. Don't open, read, port or translate another implementation of these protocols in any language, Swift included, and don't ask a code-search or code-wiki service to summarize one. [Docs/CleanRoom.md](Docs/CleanRoom.md) lists the sources you can use and explains how to show in a pull request where a behavior came from.
 
 ## Write plain prose
 

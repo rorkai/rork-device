@@ -6,6 +6,7 @@ rorkdevice talks to iPhones and iPads over usbmux, lockdown, RemoteXPC and the A
 
 - rorkdevice's own runs against a device, usbmuxd or Apple Mobile Device Service, including the replies, error codes and logs they produce.
 - Traffic captured while rorkdevice talks to a device, on the usbmux socket, the network or a tunnel.
+- Another tool run as a black box against the same device, as long as you don't read its code. Run it and rorkdevice against the same iPhone and compare the replies or the captured traffic.
 - Apple's documentation.
 - Microsoft's documentation, for the meaning of Win32 error codes that Apple Mobile Device Service returns on Windows.
 - Public bug reports and forum posts that describe what a device or service did, as long as they don't quote another implementation's code.
