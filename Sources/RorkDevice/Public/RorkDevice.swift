@@ -201,11 +201,12 @@ public final class DeviceClient {
     /// identity the user actually approved.
     ///
     /// With a ``PairingRecordStore``, the accepted record is stored there
-    /// before usbmux. If usbmux then answers the save with a failure result,
+    /// before usbmux. If usbmux then refuses the record with a failure result,
     /// pairing still succeeds on the stored copy and reports
     /// ``DevicePairingProgress/usbmuxRefusedPairingRecord(code:)``, because
     /// the device already trusts the new identity and a fresh pairing would
-    /// only show the Trust prompt again.
+    /// only show the Trust prompt again. If the store cannot be written,
+    /// pairing depends on usbmux alone, as it does without a store.
     ///
     /// - Parameters:
     ///   - device: USB-backed device returned by `discoverDevices()`.
@@ -261,18 +262,33 @@ public final class DeviceClient {
             onProgress: onProgress
         )
         onProgress?(.savingPairingRecord)
-        try pairingRecordStore?.save(acceptedRecord)
+        let storedOnHost = storeOnHost(acceptedRecord)
         do {
             try await usbmuxClient.savePairingRecord(
                 acceptedRecord,
                 forDeviceID: deviceID
             )
-        } catch RorkDeviceError.usbmuxResult(.savePairRecord, let code)
-            where pairingRecordStore != nil
-        {
+        } catch RorkDeviceError.usbmuxResult(_, let code) where storedOnHost {
             onProgress?(.usbmuxRefusedPairingRecord(code: code))
         }
         return acceptedRecord
+    }
+
+    /// Saves an accepted record to the client's store and reports whether
+    /// the store now holds it.
+    ///
+    /// A store failure is not thrown, because usbmux may still keep the
+    /// record. When usbmux refuses it too, its error is the one reported.
+    private func storeOnHost(_ record: PairingRecord) -> Bool {
+        guard let pairingRecordStore else {
+            return false
+        }
+        do {
+            try pairingRecordStore.save(record)
+            return true
+        } catch {
+            return false
+        }
     }
     #endif
 
@@ -815,8 +831,10 @@ public enum DevicePairingProgress: Equatable, Sendable {
     /// pairing record.
     case savingPairingRecord
 
-    /// usbmux answered the save with the failure result `code`, and the
-    /// client's ``PairingRecordStore`` keeps the accepted record instead.
+    /// usbmux refused the accepted record with the failure result `code`,
+    /// answered to `SavePairRecord` or to the `DeletePairRecord` that clears
+    /// a record it would not replace. The client's ``PairingRecordStore``
+    /// keeps the record instead.
     case usbmuxRefusedPairingRecord(code: Int)
 }
 

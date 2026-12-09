@@ -178,6 +178,96 @@ final class DeviceClientIntegrationTests: XCTestCase {
         )
     }
 
+    func testPairingKeepsTheRecordWhenUSBMuxCannotClearTheOneItWillNotReplace() async throws {
+        let daemon = try FakeUSBMuxDaemon(
+            pairingRecordData: Data([1]),
+            removePairingRecordStatus: 5,
+            refusesToReplacePairingRecord: true,
+            pairingResponses: [
+                [
+                    "Request": "Pair",
+                    "EscrowBag": Data([7, 8, 9]),
+                ]
+            ]
+        )
+        defer { daemon.stop() }
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = PairingRecordStore(directory: directory)
+        let client = DeviceClient(
+            usbmuxClient: USBMuxClient(
+                host: "127.0.0.1",
+                port: daemon.port
+            ),
+            pairingRecordStore: store
+        )
+        let progress = EventRecorder<DevicePairingProgress>()
+        let devices = try await client.discoverDevices()
+        let device = try XCTUnwrap(devices.first)
+
+        let pairingRecord = try await client.pair(
+            with: device,
+            trustTimeout: .seconds(1),
+            retryInterval: .milliseconds(1)
+        ) {
+            progress.append($0)
+        }
+
+        XCTAssertEqual(
+            progress.values,
+            [.savingPairingRecord, .usbmuxRefusedPairingRecord(code: 5)]
+        )
+        XCTAssertEqual(
+            try store.record(for: device.identifier),
+            pairingRecord
+        )
+    }
+
+    func testPairingStillSavesThroughUSBMuxWhenTheStoreCannotBeWritten() async throws {
+        let daemon = try FakeUSBMuxDaemon(
+            pairingResponses: [
+                [
+                    "Request": "Pair",
+                    "EscrowBag": Data([7, 8, 9]),
+                ]
+            ]
+        )
+        defer { daemon.stop() }
+        let blockingFile = try temporaryFile(contents: Data())
+        defer { try? FileManager.default.removeItem(at: blockingFile) }
+        let client = DeviceClient(
+            usbmuxClient: USBMuxClient(
+                host: "127.0.0.1",
+                port: daemon.port
+            ),
+            pairingRecordStore: PairingRecordStore(
+                directory: blockingFile.appendingPathComponent(
+                    "PairingRecords",
+                    isDirectory: true
+                )
+            )
+        )
+        let progress = EventRecorder<DevicePairingProgress>()
+        let devices = try await client.discoverDevices()
+        let device = try XCTUnwrap(devices.first)
+
+        let pairingRecord = try await client.pair(
+            with: device,
+            trustTimeout: .seconds(1),
+            retryInterval: .milliseconds(1)
+        ) {
+            progress.append($0)
+        }
+
+        XCTAssertEqual(progress.values, [.savingPairingRecord])
+        XCTAssertEqual(
+            try PairingRecord.parse(
+                XCTUnwrap(daemon.savedPairingRecordData)
+            ),
+            pairingRecord
+        )
+    }
+
     func testPairingWithoutAStoreReportsUSBMuxRefusal() async throws {
         let daemon = try FakeUSBMuxDaemon(
             savePairingRecordStatus: 22,
