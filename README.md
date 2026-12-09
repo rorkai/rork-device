@@ -142,8 +142,9 @@ files, provisioning profiles, device events and error handling.
 - **Developer Disk Images.** Mount personalized images, including on devices
   released after the image.
 - **Supervision.** With `--reconnect`, a tunnel reopens by itself when it
-  drops and reports each step as a newline-delimited JSON event. Every
-  failure carries a stable code.
+  drops and reports each step as a newline-delimited JSON event. Lifecycle
+  events and served replies carry a stable failure code, and any command
+  prints one on exit when `RORKDEVICE_FAILURE_FORMAT=json` is set.
 - **Browser.** Pair a device, browse apps, move files and install apps from a
   web page over WebUSB.
 

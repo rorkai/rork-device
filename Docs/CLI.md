@@ -24,9 +24,10 @@ gateway options, because the CoreDevice app service is only reachable through
 a tunnel. `tunnel start`, the `image` commands and the `pairing` commands
 need a Lockdown route. `pairing establish`, `pairing export`,
 `pairing remove` and `remote-pairing diagnose` select a device only with
-`--udid`, and choose the first USB device by default. `remote-pairing
-diagnose` also needs `--identity`. [Tunnels](Tunnels.md) explains how
-to get the gateway values.
+`--udid`, and they consider only devices attached over USB. Without `--udid`
+they choose the first USB device, and a device reachable only over Wi-Fi is
+not found even when `--udid` names it. `remote-pairing diagnose` also needs
+`--identity`. [Tunnels](Tunnels.md) explains how to get the gateway values.
 
 usbmux gives a device a new connection ID each time it attaches, so
 `rorkdevice` looks the device up again at the start of every command.
@@ -47,9 +48,9 @@ appears once for each route. `--json` prints an array of UDIDs.
 
 `watch` runs until interrupted and prints one line per attach or detach.
 With `--json` each line is an object with `event` set to `attached` or
-`detached`. Attach events carry `udid`, `connectionType` and `properties`.
-Detach events carry `udid` only when usbmux reports it, so it may be
-missing.
+`detached`. Attach events carry `udid` and `properties`, and also
+`connectionType` when usbmux reports one. Detach events carry `udid` only
+when usbmux reports it. Treat the fields usbmux leaves out as optional.
 
 ## Device information
 

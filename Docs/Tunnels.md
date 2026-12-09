@@ -118,8 +118,10 @@ failed request has `"ok":false`, an `error` message and a `failure` object:
 <- {"id":"5","event":"op-result","ok":false,"error":"RemoteXPC reset HTTP/2 stream 3 with error code 5.","failure":{"code":"stream-reset","message":"RemoteXPC reset HTTP/2 stream 3 with error code 5.","details":{"streamIdentifier":3,"http2ErrorCode":5}}}
 ```
 
-An unknown operation gets a reply with `"ok":false`. A line that is not a valid
-request gets an `op-error` reply. Neither stops the process.
+An unknown operation gets a reply with `"ok":false`. A nonblank UTF-8 line
+that is not a valid request gets an `op-error` reply. Blank lines and lines
+that are not valid UTF-8 are skipped without a reply. None of these stop the
+process.
 
 End-of-file on standard input also stops a serving process, but it first
 cancels the requests still running and waits for them to end. The

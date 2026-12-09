@@ -45,8 +45,9 @@ swift test --filter PhysicalDeviceSmokeTests
 ```
 
 Set `RORK_DEVICE_UDID` too when usbmuxd reports more than one device. Use a
-device you can afford to change. The test removes the app again, but leaves
-the provisioning profile installed.
+device you can afford to change. The test leaves the provisioning profile
+installed. It removes the app at the end, but if a step fails after the
+install, the app stays on the device. Check the device after a failed run.
 
 ## Releases
 

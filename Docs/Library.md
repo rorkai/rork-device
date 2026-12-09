@@ -49,7 +49,7 @@ for try await event in client.deviceEvents() {
 
 ## Opening a session
 
-A session needs a pairing record. Read the one usbmuxd stores:
+A Lockdown session needs a pairing record. Read the one usbmuxd stores:
 
 ```swift
 let pairingRecord = try await client.pairingRecord(for: device.identifier)
