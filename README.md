@@ -92,9 +92,9 @@ Version: 26.7.1
 Build: 23H30
 ```
 
-Commands pick the first device it finds and the pairing record that
-usbmuxd already stores for it. Pass `--udid` when more than one device is
-attached. If the device has never trusted this computer, run
+Commands pick the first device they find. For its pairing record, they use
+the copy rorkdevice kept when it paired the device, or else the record
+usbmuxd stores. Pass `--udid` when more than one device is attached. If the device has never trusted this computer, run
 `rorkdevice pairing establish` and tap Trust on the device.
 
 Install and remove an app:

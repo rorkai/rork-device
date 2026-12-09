@@ -18,6 +18,18 @@ func selectedUSBDevice(
     return selected
 }
 
+/// Creates a client that keeps rorkdevice's own copy of pairing records.
+///
+/// Apple Mobile Device Service on Windows can refuse to store or return a
+/// record the device has accepted, so every command reads and writes the copy
+/// in the user's application data. A host without such a directory falls back
+/// to usbmux alone.
+func commandDeviceClient() -> DeviceClient {
+    DeviceClient(
+        hostPairingRecordStore: try? HostPairingRecordStore.currentUser()
+    )
+}
+
 /// Writes pairing phases to stderr so stdout remains command output.
 func writePairingProgress(_ progress: DevicePairingProgress) {
     let message: String
@@ -26,6 +38,20 @@ func writePairingProgress(_ progress: DevicePairingProgress) {
         message = "Waiting for the iPhone to trust this computer."
     case .savingPairingRecord:
         message = "Saving the accepted pairing record."
+    case .hostPairingRecordNotSaved(let failure):
+        message = """
+            Could not save rorkdevice's own copy of the pairing record. \
+            \(failure.message)
+            """
+    case .usbmuxPairingRecordNotSaved(let failure):
+        let location = (try? HostPairingRecordStore.currentUser())
+            .map { " in \($0.directory.path)" } ?? ""
+        message = """
+            usbmux did not store the pairing record. \(failure.message) \
+            rorkdevice keeps its own copy\(location) and uses it for later \
+            commands. Tools that read pairing records only from usbmux \
+            cannot use this pairing.
+            """
     }
     guard let data = "rorkdevice: \(message)\n".data(
         using: .utf8
@@ -40,11 +66,16 @@ func writePairingProgress(_ progress: DevicePairingProgress) {
 /// Creating a fresh client, rediscovering the attachment, and reloading usbmux
 /// storage matches a separate `pairing validate` process without requiring the
 /// user to reset the physical cable connection.
+///
+/// When `expectedHostID` is given, the reloaded record must carry that host
+/// identity. A different one means later commands would load an older record
+/// than the one the device just accepted.
 func openValidatedSavedPairingSession(
     for deviceIdentifier: String,
+    expectedHostID: String? = nil,
     label: String
 ) async throws -> DeviceSession {
-    let client = DeviceClient()
+    let client = commandDeviceClient()
     let device = try await selectedUSBDevice(
         from: client,
         matching: deviceIdentifier
@@ -52,6 +83,11 @@ func openValidatedSavedPairingSession(
     let pairingRecord = try await client.pairingRecord(
         for: deviceIdentifier
     )
+    if let expectedHostID, pairingRecord.hostID != expectedHostID {
+        throw RorkDeviceError.invalidPairingRecord(
+            "Later commands would load host identity \(pairingRecord.hostID) for \(deviceIdentifier) instead of the newly accepted \(expectedHostID)."
+        )
+    }
     let session = try await client.connect(
         to: device,
         using: pairingRecord,

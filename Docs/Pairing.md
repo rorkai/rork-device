@@ -21,8 +21,8 @@ rorkdevice pairing remove
 
 `pairing establish` creates a new host identity, shows the Trust dialog on
 the device and waits up to `--trust-timeout` seconds (120 by default) for an
-answer. When the device accepts, usbmuxd saves the record. It works with a
-USB device only.
+answer. When the device accepts, the record is saved to usbmuxd and to
+rorkdevice's own copy, described below. It works with a USB device only.
 
 `pairing validate` opens a Lockdown session with the stored record and checks
 that the session reaches the device you selected. It does not show the Trust
@@ -33,8 +33,8 @@ to standard output or to `--output`. Pass that file to `--pairing-record` to
 connect without usbmuxd, for example over `--host` and `--port`.
 
 `pairing remove` asks the device to forget this computer first, and then
-deletes the record usbmuxd stores. If the device refuses, the host record
-stays so you can try again.
+deletes rorkdevice's copy and the record usbmuxd stores. If the device
+refuses, both records stay so you can try again.
 
 Two more commands help in special cases.
 
@@ -42,6 +42,26 @@ Two more commands help in special cases.
   like "Show this iPhone when on Wi-Fi" in Finder. Run it over USB.
 - `pairing diagnose` runs Lockdown TLS compatibility checks with the stored
   record and does not change the pairing. Add `--json` for a report.
+
+### rorkdevice's own copy
+
+`pairing establish` also keeps rorkdevice's own copy of each pairing record
+it creates, readable only by the current user. On macOS the copy lives in
+`~/Library/Application Support/rorkdevice/pairing-records`, and on Windows in
+`%LOCALAPPDATA%\rorkdevice\pairing-records`. There is one property-list file
+per device, named after its UDID.
+
+Later commands use this copy before the record usbmuxd holds. That keeps a
+pairing working when Apple Mobile Device Service on Windows refuses to store
+or return the record. If usbmuxd refuses to store a new record,
+`pairing establish` still succeeds with the copy, and prints a warning on
+standard error that tools reading only from usbmuxd cannot use this pairing.
+If the copy cannot be saved, the command warns and goes on with usbmuxd.
+
+The copy wins over usbmuxd because it is the record this computer paired
+last. If `pairing establish` can neither replace nor remove an older copy, it
+fails and names the file, because later commands would keep loading that old
+record. Delete the file and run the commands again.
 
 ### In Swift
 
@@ -58,9 +78,20 @@ let pairingRecord = try await client.pair(with: device) { progress in
 }
 ```
 
-`client.pairingRecord(for:)` reads the record usbmuxd stores, and
-`PairingRecord.load(from:)` reads an exported file. `client.unpair(from:)`
-removes trust the way `pairing remove` does.
+A plain `DeviceClient()` keeps records only in usbmuxd. To keep a copy the
+way the CLI does, pass a store:
+
+```swift
+let client = DeviceClient(
+    hostPairingRecordStore: try HostPairingRecordStore.currentUser()
+)
+```
+
+With a store, `pair(with:)` saves the record to both places and reports a
+failed save through `.hostPairingRecordNotSaved` or
+`.usbmuxPairingRecordNotSaved` progress. `pairingRecord(for:)` returns the
+copy when there is one, and `unpair(from:)` removes it too.
+`PairingRecord.load(from:)` reads an exported file.
 
 ## Remote-pairing identity
 

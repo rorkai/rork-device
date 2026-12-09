@@ -159,6 +159,72 @@ final class USBMuxClientIntegrationTests: XCTestCase {
         }
     }
 
+    func testReplacesStoredRecordWhenSaveAnswersAlreadyExists() async throws {
+        let daemon = try FakeUSBMuxDaemon(
+            savePairingRecordStatuses: [
+                USBMuxOperation.pairRecordAlreadyExistsResult
+            ]
+        )
+        defer { daemon.stop() }
+        let client = USBMuxClient(host: "127.0.0.1", port: daemon.port)
+
+        try await client.savePairingRecord(minimalPairingRecord())
+
+        XCTAssertEqual(
+            daemon.pairRecordRequests,
+            ["SavePairRecord", "DeletePairRecord", "SavePairRecord"]
+        )
+        XCTAssertEqual(
+            daemon.removedPairingRecordIdentifier,
+            "fake-device-1"
+        )
+    }
+
+    func testReplacesStoredRecordOnlyOnce() async throws {
+        let daemon = try FakeUSBMuxDaemon(
+            savePairingRecordStatus:
+                USBMuxOperation.pairRecordAlreadyExistsResult
+        )
+        defer { daemon.stop() }
+        let client = USBMuxClient(host: "127.0.0.1", port: daemon.port)
+
+        await XCTAssertThrowsErrorAsync({
+            try await client.savePairingRecord(minimalPairingRecord())
+        }) { error in
+            XCTAssertEqual(
+                error as? RorkDeviceError,
+                .usbmuxResult(operation: .savePairRecord, code: 183)
+            )
+        }
+        XCTAssertEqual(
+            daemon.pairRecordRequests,
+            ["SavePairRecord", "DeletePairRecord", "SavePairRecord"]
+        )
+    }
+
+    func testReportsDeleteFailureWhileReplacingStoredRecord() async throws {
+        let daemon = try FakeUSBMuxDaemon(
+            savePairingRecordStatus:
+                USBMuxOperation.pairRecordAlreadyExistsResult,
+            removePairingRecordStatus: 22
+        )
+        defer { daemon.stop() }
+        let client = USBMuxClient(host: "127.0.0.1", port: daemon.port)
+
+        await XCTAssertThrowsErrorAsync({
+            try await client.savePairingRecord(minimalPairingRecord())
+        }) { error in
+            XCTAssertEqual(
+                error as? RorkDeviceError,
+                .usbmuxResult(operation: .deletePairRecord, code: 22)
+            )
+        }
+        XCTAssertEqual(
+            daemon.pairRecordRequests,
+            ["SavePairRecord", "DeletePairRecord"]
+        )
+    }
+
     func testRemovesPairingRecord() async throws {
         let daemon = try FakeUSBMuxDaemon()
         defer { daemon.stop() }
@@ -380,4 +446,19 @@ private func waitUntil(
         }
         try await Task.sleep(for: .milliseconds(10))
     }
+}
+
+/// Returns a record with only the fields usbmux needs to store it.
+private func minimalPairingRecord() throws -> PairingRecord {
+    try PairingRecord.parse(
+        PropertyListSerialization.data(
+            fromPropertyList: [
+                "UDID": "fake-device-1",
+                "HostID": "host-1",
+                "SystemBUID": "system-1",
+            ],
+            format: .binary,
+            options: 0
+        )
+    )
 }

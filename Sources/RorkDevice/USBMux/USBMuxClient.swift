@@ -194,6 +194,11 @@ public final class USBMuxClient: Sendable {
     /// clients, Finder, and other host tools consistent with the newly trusted
     /// identity.
     ///
+    /// A record already stored for the device is replaced. usbmuxd on macOS
+    /// does that by itself, while Apple Mobile Device Service on Windows
+    /// answers with `ERROR_ALREADY_EXISTS` (183). This client then deletes
+    /// the stored record and saves the new one once more.
+    ///
     /// Use `savePairingRecord(_:forDeviceID:)` when the record was freshly
     /// accepted by an attached device.
     ///
@@ -230,6 +235,28 @@ public final class USBMuxClient: Sendable {
     }
 
     private func savePairingRecord(
+        _ pairingRecord: PairingRecord,
+        associatedWithDeviceID deviceID: UInt32?
+    ) async throws {
+        do {
+            try await sendSavePairingRecord(
+                pairingRecord,
+                associatedWithDeviceID: deviceID
+            )
+        } catch RorkDeviceError.usbmuxResult(
+            .savePairRecord,
+            USBMuxOperation.pairRecordAlreadyExistsResult
+        ) {
+            try await removePairingRecord(for: pairingRecord.udid)
+            try await sendSavePairingRecord(
+                pairingRecord,
+                associatedWithDeviceID: deviceID
+            )
+        }
+    }
+
+    /// Sends one `SavePairRecord` request and checks its result.
+    private func sendSavePairingRecord(
         _ pairingRecord: PairingRecord,
         associatedWithDeviceID deviceID: UInt32?
     ) async throws {

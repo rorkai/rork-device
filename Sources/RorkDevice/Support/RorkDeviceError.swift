@@ -199,6 +199,11 @@ public enum USBMuxOperation: String, Equatable, Hashable, Sendable {
     /// missing record, so it means a detach only for ``connect``.
     public static let connectBadDeviceResult = 2
 
+    /// Apple Mobile Device Service on Windows answers `SavePairRecord` with
+    /// this Win32 code, `ERROR_ALREADY_EXISTS`, instead of replacing a record
+    /// it already stores for the device.
+    public static let pairRecordAlreadyExistsResult = 183
+
     /// Whether `code`, answered to this request, means the device detached.
     func meansDeviceDetached(_ code: Int) -> Bool {
         self == .connect && code == Self.connectBadDeviceResult

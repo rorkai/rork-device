@@ -9,12 +9,14 @@ group.
 
 Commands that talk to a device share the same connection options. Without
 any of them, a command asks usbmuxd for its devices, takes the first one, and
-reads the pairing record usbmuxd stores for it.
+uses the pairing record rorkdevice kept when it paired that device, or else
+the record usbmuxd stores. [Pairing](Pairing.md#rorkdevices-own-copy)
+explains the copy.
 
 | Option | Effect |
 | --- | --- |
 | `--udid <udid>` | Use this device instead of the first one. |
-| `--pairing-record <path>` | Use this pairing record instead of the one usbmuxd stores. |
+| `--pairing-record <path>` | Use this pairing record instead of the stored one. |
 | `--host <host>` and `--port <port>` | Connect to Lockdown directly and skip usbmuxd. Needs `--pairing-record`. The port defaults to 62078. |
 | `--userspace-device-address`, `--userspace-gateway-port` and `--remote-service-discovery-port` | Reach the device through a gateway that `rorkdevice tunnel start` already runs. `--userspace-gateway-host` defaults to `127.0.0.1`. |
 

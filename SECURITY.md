@@ -19,7 +19,8 @@ These are the parts that need care.
 - **Pairing records are credentials.** Anyone who holds a device's pairing
   record can open Lockdown sessions with that device. `rorkdevice pairing
   export` writes the record with your default file permissions, so store the
-  file somewhere only you can read.
+  file somewhere only you can read. The copies rorkdevice keeps in its
+  `pairing-records` directory are readable by the owner only.
 - **Remote-pairing identities are credentials too.** The identity file holds
   a private key that the device trusts for CoreDevice. rork-device creates it
   readable by the owner only. Keep it that way.

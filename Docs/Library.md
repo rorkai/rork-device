@@ -49,7 +49,7 @@ for try await event in client.deviceEvents() {
 
 ## Opening a session
 
-A Lockdown session needs a pairing record. Read the one usbmuxd stores:
+A Lockdown session needs a pairing record. Read the stored one:
 
 ```swift
 let pairingRecord = try await client.pairingRecord(for: device.identifier)
@@ -57,7 +57,9 @@ let session = try await client.connect(to: device, using: pairingRecord)
 defer { session.close() }
 ```
 
-To use an exported file instead, load it with
+`pairingRecord(for:)` reads usbmuxd, or a copy that rorkdevice keeps if the
+client was created with a `HostPairingRecordStore`. See
+[Pairing](Pairing.md#in-swift). To use an exported file instead, load it with
 `PairingRecord.load(from: URL(fileURLWithPath: "pairing.plist"))` and pass
 that record to `connect(to:using:)`.
 
