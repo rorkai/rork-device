@@ -79,16 +79,17 @@ struct RemotePairingDiagnoseCommand: AsyncParsableCommand {
         let environment = try? await client.deviceEnvironment(for: device)
 
         do {
+            var acceptedHostID: String?
             try await performLockdownPairing(
                 ifRequested: refreshLockdownPairing,
                 recorder: recorder
             ) {
-                _ = try await client.pair(
+                acceptedHostID = try await client.pair(
                     with: device,
                     trustTimeout: pairingTrustTimeout
                 ) { progress in
                     writePairingProgress(progress)
-                }
+                }.hostID
             }
             recorder.record(phase: .lockdownSession)
             let session: DeviceSession
@@ -103,6 +104,7 @@ struct RemotePairingDiagnoseCommand: AsyncParsableCommand {
                     attempt: {
                         try await openValidatedSavedPairingSession(
                             for: device.identifier,
+                            expectedHostID: acceptedHostID,
                             label:
                                 "rorkdevice remote-pairing diagnose"
                         )

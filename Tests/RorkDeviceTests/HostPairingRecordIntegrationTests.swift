@@ -129,6 +129,47 @@ final class HostPairingRecordIntegrationTests: XCTestCase {
         XCTAssertNil(try store.record(for: "fake-device-1"))
     }
 
+    #if !os(Windows)
+    func testPairingFailsWhenOlderHostCopyCanBeNeitherReplacedNorRemoved() async throws {
+        try store.save(try hostCopyTestRecord(hostID: "host-old"))
+        // A read-only directory refuses both the new file and the removal.
+        try FileManager.default.setAttributes(
+            [.posixPermissions: NSNumber(value: 0o500)],
+            ofItemAtPath: directory.path
+        )
+        defer {
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: NSNumber(value: 0o700)],
+                ofItemAtPath: directory.path
+            )
+        }
+        let daemon = try acceptingDaemon()
+        defer { daemon.stop() }
+        let client = deviceClient(daemon, store: store)
+        let progress = EventRecorder<DevicePairingProgress>()
+        let path = directory.appendingPathComponent("fake-device-1.plist").path
+
+        await XCTAssertThrowsErrorAsync({
+            _ = try await self.pair(client) { progress.append($0) }
+        }) { error in
+            XCTAssertEqual(
+                error as? RorkDeviceError,
+                .invalidPairingRecord(
+                    "The device accepted the pairing and usbmux stored it, but rorkdevice could not replace or remove its older copy at \(path). Delete that file so later commands use the new record."
+                )
+            )
+        }
+        guard case .hostPairingRecordNotSaved = progress.values.last else {
+            return XCTFail("The host-copy failure was not reported.")
+        }
+        XCTAssertNotNil(daemon.savedPairingRecordData)
+        XCTAssertEqual(
+            try store.record(for: "fake-device-1")?.hostID,
+            "host-old"
+        )
+    }
+    #endif
+
     func testPairingFailsWhenNeitherCopyCanBeSaved() async throws {
         let daemon = try acceptingDaemon(savePairingRecordStatus: 22)
         defer { daemon.stop() }

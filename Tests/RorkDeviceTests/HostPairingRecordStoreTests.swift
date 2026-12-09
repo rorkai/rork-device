@@ -52,6 +52,26 @@ final class HostPairingRecordStoreTests: XCTestCase {
         )
     }
 
+    #if !os(Windows)
+    func testReplacementIsOwnerOnlyEvenWhenEarlierFileWasNot() throws {
+        let store = HostPairingRecordStore(directory: directory)
+        try store.save(try hostCopyTestRecord(hostID: "host-old"))
+        let file = directory.appendingPathComponent("fake-device-1.plist")
+        try FileManager.default.setAttributes(
+            [.posixPermissions: NSNumber(value: 0o644)],
+            ofItemAtPath: file.path
+        )
+
+        try store.save(try hostCopyTestRecord(hostID: "host-new"))
+
+        XCTAssertEqual(try posixMode(of: file), 0o600)
+        XCTAssertEqual(
+            try store.record(for: "fake-device-1")?.hostID,
+            "host-new"
+        )
+    }
+    #endif
+
     func testReturnsNilWithoutRecord() throws {
         let store = HostPairingRecordStore(directory: directory)
 

@@ -618,7 +618,7 @@ struct PairingEstablish: AsyncParsableCommand {
             from: client,
             matching: udid
         )
-        _ = try await client.pair(
+        let acceptedRecord = try await client.pair(
             with: device,
             trustTimeout: .milliseconds(
                 Int64(trustTimeout * 1_000)
@@ -635,6 +635,7 @@ struct PairingEstablish: AsyncParsableCommand {
             attempt: {
                 try await openValidatedSavedPairingSession(
                     for: device.identifier,
+                    expectedHostID: acceptedRecord.hostID,
                     label: "rorkdevice pairing establish"
                 )
             }

@@ -207,7 +207,10 @@ public final class DeviceClient {
     /// When the client has a host pairing-record store, the accepted record is
     /// written there as well. Either copy is enough, so a failure in one is
     /// reported through `onProgress` and pairing fails only when neither
-    /// holds the record.
+    /// holds the record. The one exception is an older host copy that can be
+    /// neither replaced nor removed. Lookups would keep returning it, so
+    /// pairing then fails with `RorkDeviceError.invalidPairingRecord` naming
+    /// the file, even though usbmux stored the accepted record.
     ///
     /// Reusing one identity is essential. Generating a new identity for every
     /// retry would create repeated Trust prompts and could never confirm the
@@ -269,6 +272,7 @@ public final class DeviceClient {
         )
         onProgress?(.savingPairingRecord)
         var savedHostCopy = false
+        var shadowingHostCopy: URL?
         if let hostPairingRecordStore {
             do {
                 try hostPairingRecordStore.save(acceptedRecord)
@@ -277,6 +281,13 @@ public final class DeviceClient {
                 onProgress?(
                     .hostPairingRecordNotSaved(RorkDeviceFailure(error))
                 )
+                if let survivor = try? hostPairingRecordStore.record(
+                    for: acceptedRecord.udid
+                ), survivor != acceptedRecord {
+                    shadowingHostCopy = hostPairingRecordStore.recordURL(
+                        for: acceptedRecord.udid
+                    )
+                }
             }
         }
         do {
@@ -290,6 +301,11 @@ public final class DeviceClient {
             }
             onProgress?(
                 .usbmuxPairingRecordNotSaved(RorkDeviceFailure(error))
+            )
+        }
+        if let shadowingHostCopy {
+            throw RorkDeviceError.invalidPairingRecord(
+                "The device accepted the pairing and usbmux stored it, but rorkdevice could not replace or remove its older copy at \(shadowingHostCopy.path). Delete that file so later commands use the new record."
             )
         }
         return acceptedRecord
@@ -849,8 +865,9 @@ public enum DevicePairingProgress: Equatable, Sendable {
     /// The host pairing-record store could not save the accepted record.
     ///
     /// Pairing continues as long as usbmux stores the record. The store also
-    /// tries to remove any older copy for the device, so that copy does not
-    /// shadow the record usbmux holds.
+    /// removes any older copy for the device, so that copy does not shadow
+    /// the record usbmux holds. If the older copy cannot be removed either,
+    /// pairing fails after usbmux saves the record.
     case hostPairingRecordNotSaved(RorkDeviceFailure)
 
     /// usbmux refused or failed to store the accepted record, and the host
