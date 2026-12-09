@@ -99,9 +99,12 @@ means result `0xE8008021`, `provisioning-profile-rejected` means result
 Everything else is `installation-failed`, so match `deviceErrorCode` and
 `installationResultCode` for those.
 
-When usbmuxd or Apple Mobile Device Service refuses a request, the failure
-names the refused request in `details.usbmuxOperation`, such as
-`ReadPairRecord` or `Connect`, and its result code in `details.status`.
+When usbmuxd or Apple Mobile Device Service refuses `Connect`, `Listen`,
+`ReadPairRecord`, `SavePairRecord` or `DeletePairRecord`, the failure names
+the refused request in `details.usbmuxOperation` and gives its result code in
+`details.status`. Other usbmux replies that rorkdevice cannot use, such as a
+`ReadBUID` reply without a BUID, are `protocol-violation` without these
+fields.
 
 ```json
 {"code":"transport","details":{"status":2,"usbmuxOperation":"ReadPairRecord"},"message":"usbmuxd refused to read the pairing record for this device because it stores none (code 2)."}

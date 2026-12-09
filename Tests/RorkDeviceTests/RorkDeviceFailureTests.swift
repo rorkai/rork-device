@@ -191,6 +191,14 @@ final class RorkDeviceFailureTests: XCTestCase {
             RorkDeviceError.usbmuxResult(operation: .connect, code: 2)
         )
         XCTAssertEqual(disconnected.code, .deviceDisconnected)
+        #if os(Windows)
+        XCTAssertEqual(disconnected.message, "Apple Mobile Device Service refused to connect to the device (code 2).")
+        #else
+        XCTAssertEqual(
+            disconnected.message,
+            "usbmuxd refused to connect to the device because the device is no longer attached (code 2)."
+        )
+        #endif
         XCTAssertEqual(disconnected.details, .init(status: 2, usbmuxOperation: "Connect"))
 
         XCTAssertEqual(
