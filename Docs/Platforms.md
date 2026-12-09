@@ -44,6 +44,10 @@ check an archive before unpacking it:
 shasum -a 256 -c checksums.txt --ignore-missing
 ```
 
+Keep the archive's published name. The command skips files it cannot find,
+so make sure the output has a line such as
+`rorkdevice-macos-universal.zip: OK`.
+
 On Windows, compare the output of
 `Get-FileHash rorkdevice-windows-x64.zip -Algorithm SHA256` with the line for
 that archive in `checksums.txt`.

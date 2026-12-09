@@ -23,8 +23,9 @@ combined with any of the Lockdown options. `launch` and `terminate` need the
 gateway options, because the CoreDevice app service is only reachable through
 a tunnel. `tunnel start`, the `image` commands and the `pairing` commands
 need a Lockdown route. `pairing establish`, `pairing export`,
-`pairing remove` and `remote-pairing diagnose` take only `--udid`, and choose
-the first USB device by default. [Tunnels](Tunnels.md) explains how
+`pairing remove` and `remote-pairing diagnose` select a device only with
+`--udid`, and choose the first USB device by default. `remote-pairing
+diagnose` also needs `--identity`. [Tunnels](Tunnels.md) explains how
 to get the gateway values.
 
 usbmux gives a device a new connection ID each time it attaches, so
@@ -46,8 +47,9 @@ appears once for each route. `--json` prints an array of UDIDs.
 
 `watch` runs until interrupted and prints one line per attach or detach.
 With `--json` each line is an object with `event` set to `attached` or
-`detached`, plus `udid` and, for attaches, `connectionType` and
-`properties`.
+`detached`. Attach events carry `udid`, `connectionType` and `properties`.
+Detach events carry `udid` only when usbmux reports it, so it may be
+missing.
 
 ## Device information
 
@@ -141,8 +143,9 @@ These groups have their own pages.
 ## Scripting
 
 Commands with `--json` write one JSON document, or one JSON object per line
-for streams, to standard output. Human-readable progress goes to standard
-error. A failed command exits with a non-zero status and prints
+for streams, to standard output. `install` and `uninstall` print their
+progress on standard output too. Progress from `pairing` and `tunnel` goes to
+standard error. A failed command exits with a non-zero status and prints
 `Error: <message>` on standard error. Set `RORKDEVICE_FAILURE_FORMAT=json` to
 also get a machine-readable failure line, described in
 [Failures](Failures.md).

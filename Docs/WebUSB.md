@@ -35,17 +35,21 @@ guard WebUSB.isSupported else {
 let device = try await WebUSB.requestDevice()
 let connection = try await device.connect()
 
-let hostIdentifier = WebUSBHostIdentifier()
-let pairingRecord = try await connection.pair(using: hostIdentifier) { progress in
-    if progress == .waitingForUserConfirmation {
-        print("Tap Trust on the iPhone.")
+do {
+    let hostIdentifier = WebUSBHostIdentifier()
+    let pairingRecord = try await connection.pair(using: hostIdentifier) { progress in
+        if progress == .waitingForUserConfirmation {
+            print("Tap Trust on the iPhone.")
+        }
     }
+
+    let session = try await connection.openSession(using: pairingRecord)
+    let applications = try await session.installedApplications()
+    print("Installed applications:", applications.count)
+} catch {
+    await connection.close()
+    throw error
 }
-
-let session = try await connection.openSession(using: pairingRecord)
-let applications = try await session.installedApplications()
-print("Installed applications:", applications.count)
-
 await connection.close()
 ```
 
@@ -64,9 +68,9 @@ unusable after another program has held the interface. Use
 attempt. Have an explicit Connect or Retry button call `requestDevice()`
 directly, so the browser hands over a fresh device.
 
-Always call `close()` on the connection when you are done. It releases and
-resets the interface, so the operating system and native tools can see the
-iPhone again.
+Always call `close()` on the connection when you are done, including after
+an error. It releases and resets the interface, so the operating system and
+native tools can see the iPhone again.
 
 Your web app owns everything around the connection. That includes the user
 action, the permission UI, storage, progress display and when to reconnect.

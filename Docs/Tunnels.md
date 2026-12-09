@@ -119,8 +119,12 @@ failed request has `"ok":false`, an `error` message and a `failure` object:
 ```
 
 An unknown operation gets a reply with `"ok":false`. A line that is not a valid
-request gets an `op-error` reply. Neither stops the process. End-of-file on
-standard input stops a serving process, just like `--exit-when-stdin-closes`.
+request gets an `op-error` reply. Neither stops the process.
+
+End-of-file on standard input also stops a serving process, but it first
+cancels the requests still running and waits for them to end. The
+five-second limit starts only after that, so a request stuck waiting on the
+device can keep the process alive.
 
 ## Tunnels in Swift
 

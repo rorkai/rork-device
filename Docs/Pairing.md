@@ -87,7 +87,9 @@ rorkdevice remote-pairing diagnose --identity remote-pairing.plist --json
 
 `remote-pairing diagnose` opens a fresh CoreDevice tunnel over USB, runs the
 trust check and stops there. Its report lists each phase and the final error
-without secrets. `--refresh-lockdown-pairing` replaces the host pairing first,
+without secrets. Some failures come before the report starts, such as a
+missing USB device or an unreadable identity file. Those end with a plain
+error even with `--json`. `--refresh-lockdown-pairing` replaces the host pairing first,
 which shows the Trust dialog on the device.
 
 `remote-pairing trust` runs only the trust step, against a tunnel that is

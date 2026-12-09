@@ -141,9 +141,9 @@ files, provisioning profiles, device events and error handling.
   a system network interface, and reach the services that need it.
 - **Developer Disk Images.** Mount personalized images, including on devices
   released after the image.
-- **Supervision.** Long-running tunnels reconnect by themselves, report
-  newline-delimited JSON events, and classify every failure with a stable
-  code.
+- **Supervision.** With `--reconnect`, a tunnel reopens by itself when it
+  drops and reports each step as a newline-delimited JSON event. Every
+  failure carries a stable code.
 - **Browser.** Pair a device, browse apps, move files and install apps from a
   web page over WebUSB.
 

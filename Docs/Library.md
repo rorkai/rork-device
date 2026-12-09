@@ -6,17 +6,24 @@ walks through the main types. The doc comments in the source cover every
 parameter.
 
 Two types carry most of the work. `DeviceClient` finds devices and opens
-sessions. `DeviceSession` runs the services on one device, and works the same
-whether it came over usbmux, a direct Lockdown address or a CoreDevice tunnel.
+sessions. `DeviceSession` runs the services on one device. It offers the same
+methods whether it came over usbmux, a direct Lockdown address or a CoreDevice
+tunnel, but a few need Lockdown. Over a tunnel, `fetchDeviceInfo()` returns
+only the UDID, and `isDeveloperModeEnabled()` throws.
 
 ## Finding devices
 
 ```swift
+import Foundation
 import RorkDevice
 
 let client = DeviceClient()
 let devices = try await client.discoverDevices()
-let device = try await client.discoverDevice(identifier: "00008140-000000000000001C")
+
+let udid = "00008140-000000000000001C"
+guard let device = try await client.discoverDevice(identifier: udid) else {
+    throw RorkDeviceError.deviceNotFound(identifier: udid, usbOnly: false)
+}
 ```
 
 `discoverDevices()` returns every route usbmux reports, so a device on USB and
@@ -42,17 +49,17 @@ for try await event in client.deviceEvents() {
 
 ## Opening a session
 
-A session needs a pairing record. Read the one usbmuxd stores, or load an
-exported file:
+A session needs a pairing record. Read the one usbmuxd stores:
 
 ```swift
 let pairingRecord = try await client.pairingRecord(for: device.identifier)
-// or
-let exportedRecord = try PairingRecord.load(from: URL(fileURLWithPath: "pairing.plist"))
-
 let session = try await client.connect(to: device, using: pairingRecord)
 defer { session.close() }
 ```
+
+To use an exported file instead, load it with
+`PairingRecord.load(from: URL(fileURLWithPath: "pairing.plist"))` and pass
+that record to `connect(to:using:)`.
 
 `client.connect(to:port:using:)` takes a host name instead of a `Device` and
 connects to Lockdown directly. [Pairing](Pairing.md) covers creating a pairing

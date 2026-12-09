@@ -12,7 +12,8 @@ from that instead.
 - `tunnel start --reconnect` adds a `failure` object to its `tunnel-lost` and
   `re-establishing` events.
 - `tunnel start --serve` adds a `failure` object to the reply of every failed
-  request.
+  request. A line that is not a valid request gets an `op-error` reply with
+  an `error` message and no `failure`.
 
 ```console
 $ RORKDEVICE_FAILURE_FORMAT=json rorkdevice info --udid 00008150-TEST

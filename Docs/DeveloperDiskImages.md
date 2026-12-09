@@ -30,6 +30,11 @@ the user's caches directory. On macOS that is
 `~/Library/Caches/rork-device/DeveloperDiskImages`. Use `--cache-directory`
 to put it elsewhere.
 
+The cache is keyed by the digest. If it already holds an extracted image for
+that digest, `image auto` mounts it without downloading or checking the
+archive again. Anyone who can write to the cache can change what gets
+mounted, so keep it private.
+
 Both commands print one JSON object with `--json`:
 
 ```json
