@@ -50,7 +50,6 @@ final class USBMuxClientIntegrationTests: XCTestCase {
         }) { error in
             XCTAssertEqual(error as? RorkDeviceError, .usbmuxResult(operation: .connect, code: 2))
             XCTAssertEqual(RorkDeviceFailure(error).code, .deviceDisconnected)
-            XCTAssertEqual(RorkDeviceFailure(error).message, "Transport error: usbmux Connect failed with code 2.")
         }
     }
 

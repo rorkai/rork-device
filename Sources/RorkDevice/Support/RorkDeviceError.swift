@@ -61,6 +61,12 @@ public enum RorkDeviceError: Error, Equatable, CustomStringConvertible, Localize
     /// The same number means different things per operation, so only
     /// ``USBMuxOperation/connect`` answered with
     /// ``USBMuxOperation/connectBadDeviceResult`` means the device detached.
+    /// It also differs per host. Apple Mobile Device Service on Windows
+    /// answers pairing-record requests with Win32 error codes, while usbmuxd
+    /// on macOS and Linux uses its own numbers. The description names what
+    /// was refused and reads the code as the current host's service would
+    /// mean it, so a client pointed at another host's service gets the wrong
+    /// reading.
     case usbmuxResult(operation: USBMuxOperation, code: Int)
 
     /// The peer returned malformed or unexpected protocol data.
@@ -140,7 +146,10 @@ public enum RorkDeviceError: Error, Equatable, CustomStringConvertible, Localize
         case let .transport(message):
             return "Transport error: \(message)"
         case let .usbmuxResult(operation, code):
-            return "Transport error: usbmux \(operation.rawValue) failed with code \(code)."
+            return operation.refusalDescription(
+                code: code,
+                platform: .current
+            )
         case let .protocolViolation(message):
             return "Protocol violation: \(message)"
         case let .serviceNotAdvertised(serviceName):
