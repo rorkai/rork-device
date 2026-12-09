@@ -16,10 +16,11 @@ A Swift package and the `rorkdevice` CLI, for macOS, Windows and the browser.
 ## Overview
 
 rork-device speaks the protocols a Mac uses to manage a connected iPhone. It
-finds devices through usbmux, opens Lockdown sessions, and drives the device
-services behind them. With it you can install and remove apps, launch and stop
-them, move files, manage provisioning profiles, pair a new device and mount a
-Developer Disk Image.
+finds devices through usbmux, the host service that lists connected devices and
+carries connections to them. It then opens a session with Lockdown, the service
+on the device that checks the pairing and starts the other services. With it
+you can install and remove apps, launch and stop them, move files, manage
+provisioning profiles, pair a new device and mount a Developer Disk Image.
 
 It is for people who build developer tools, such as build systems, device
 farms, test runners, and desktop or web apps that put an app on a physical
@@ -92,10 +93,13 @@ Version: 26.7.1
 Build: 23H30
 ```
 
-Commands pick the first device they find. For its pairing record, they use
-the copy rorkdevice kept when it paired the device, or else the record
-usbmuxd stores. Pass `--udid` when more than one device is attached. If the device has never trusted this computer, run
-`rorkdevice pairing establish` and tap Trust on the device.
+`list` shows every device. `info`, `apps` and the other commands that work on
+one device pick the first device they find, so pass `--udid` when more than one
+is attached. For the pairing record, they use the copy rorkdevice kept when it
+paired the device, or else the record usbmuxd stores. `launch` and `terminate`
+reach the device through a [tunnel](Docs/Tunnels.md) instead, so you choose the
+device when you start the tunnel. If the device has never trusted this
+computer, run `rorkdevice pairing establish` and tap Trust on the device.
 
 Install and remove an app:
 
