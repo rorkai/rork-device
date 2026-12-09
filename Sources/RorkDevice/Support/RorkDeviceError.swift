@@ -210,13 +210,3 @@ public enum USBMuxOperation: String, Equatable, Hashable, Sendable {
         self == .connect && code == Self.connectBadDeviceResult
     }
 }
-
-extension RorkDeviceError {
-    /// Whether usbmux answered `operation` with a nonzero result code.
-    func isUSBMuxResult(of operation: USBMuxOperation) -> Bool {
-        guard case .usbmuxResult(operation, _) = self else {
-            return false
-        }
-        return true
-    }
-}

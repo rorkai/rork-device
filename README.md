@@ -171,10 +171,13 @@ stored record, and on some Windows 11 builds it answers `SavePairRecord` or a
 `USBMuxClient.savePairingRecord` handles the first case by deleting the stored
 record and saving again. For the second, give `DeviceClient` a
 `PairingRecordStore`. Pairing then keeps the accepted record in the store
-before saving it through usbmux. If usbmux refuses the save, pairing still
-succeeds and reports `.usbmuxRefusedPairingRecord(code:)`. When usbmux cannot
-return a record, `pairingRecord(for:)` falls back to the stored copy. usbmux
-stays the first source, so a record another tool saved later still wins.
+before saving it through usbmux. If usbmux refuses the record, pairing still
+succeeds and reports `.usbmuxRefusedPairingRecord(code:)`. `pairingRecord(for:)`
+returns the stored copy without asking usbmux, because it is the record this
+client paired last, while usbmux may still hold an older one it refused to
+replace. usbmux supplies records only for devices the client has not paired,
+such as ones trusted through Finder. If the device later stops trusting the
+stored copy, pairing again replaces it.
 
 ```swift
 let client = DeviceClient(pairingRecordStore: PairingRecordStore())

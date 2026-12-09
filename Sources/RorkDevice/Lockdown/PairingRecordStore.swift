@@ -5,7 +5,7 @@ import Foundation
 /// usbmux owns the shared pairing-record store, but the Windows Apple Mobile
 /// Device Service can refuse to save a record the device has just accepted,
 /// or refuse to read back one it has just saved. A copy in a directory this
-/// package owns lets later sessions authenticate without depending on that
+/// package owns lets later sessions authenticate without asking that
 /// service. Each record is one property list named after its device UDID and
 /// readable only by the current user, because it holds the host private keys.
 public struct PairingRecordStore: Sendable {

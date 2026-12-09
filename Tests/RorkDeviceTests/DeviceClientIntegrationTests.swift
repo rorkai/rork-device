@@ -302,13 +302,27 @@ final class DeviceClientIntegrationTests: XCTestCase {
         }
     }
 
-    func testPairingRecordFallsBackToTheStoredCopyWhenUSBMuxCannotReadIt() async throws {
-        let storedRecord = try testPairingRecord()
+    func testPairingRecordPrefersTheStoredCopyOverTheUSBMuxRecord() async throws {
+        let usbmuxRecord = try testPairingRecord()
+        var storedValues = try XCTUnwrap(
+            PropertyListSerialization.propertyList(
+                from: usbmuxRecord.propertyListData(format: .binary),
+                options: [],
+                format: nil
+            ) as? [String: Any]
+        )
+        storedValues["HostID"] = "host-2"
+        let storedRecord = try PairingRecord.parse(
+            PropertyListSerialization.data(
+                fromPropertyList: storedValues,
+                format: .binary,
+                options: 0
+            )
+        )
         let daemon = try FakeUSBMuxDaemon(
-            pairingRecordData: try storedRecord.propertyListData(
+            pairingRecordData: try usbmuxRecord.propertyListData(
                 format: .binary
-            ),
-            pairingRecordStatus: 22
+            )
         )
         defer { daemon.stop() }
         let directory = try temporaryDirectory()
@@ -322,21 +336,16 @@ final class DeviceClientIntegrationTests: XCTestCase {
             pairingRecordStore: store
         )
 
-        await XCTAssertThrowsErrorAsync({
-            _ = try await client.pairingRecord(for: "fake-device-1")
-        }) { error in
-            XCTAssertEqual(
-                error as? RorkDeviceError,
-                .usbmuxResult(operation: .readPairRecord, code: 22)
-            )
-        }
-
-        try store.save(storedRecord)
-
-        let pairingRecord = try await client.pairingRecord(
+        let beforePairing = try await client.pairingRecord(
             for: "fake-device-1"
         )
-        XCTAssertEqual(pairingRecord, storedRecord)
+        try store.save(storedRecord)
+        let afterPairing = try await client.pairingRecord(
+            for: "fake-device-1"
+        )
+
+        XCTAssertEqual(beforePairing.hostID, "host-1")
+        XCTAssertEqual(afterPairing, storedRecord)
     }
 
     func testPairingTrustTimeoutCapsLongRetryInterval() async throws {
