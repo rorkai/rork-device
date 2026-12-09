@@ -1,13 +1,17 @@
-# rork-device
+<h1 align="center">rork-device</h1>
+
+<div align="center">
 
 **Talk to iPhones and iPads from Swift, without Xcode in the loop.**<br>
 A Swift package and the `rorkdevice` CLI, for macOS, Windows and the browser.
 
-[![Swift](https://img.shields.io/badge/Swift-6.1%2B-orange.svg)](Package.swift)
-[![SwiftPM](https://img.shields.io/badge/SwiftPM-supported-brightgreen.svg)](Package.swift)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Swift](https://img.shields.io/badge/Swift-6.1%2B-orange.svg?style=flat-square)](Package.swift)
+[![SwiftPM](https://img.shields.io/badge/SwiftPM-supported-brightgreen.svg?style=flat-square)](Package.swift)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square)](LICENSE)
 
 [Install](#install) · [Quick start](#quick-start) · [Use the library](#use-the-library) · [Documentation](#going-deeper) · [Contributing](CONTRIBUTING.md)
+
+</div>
 
 ## Overview
 
