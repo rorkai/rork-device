@@ -60,9 +60,10 @@ standard error that tools reading only from usbmuxd cannot use this pairing.
 If the copy cannot be saved, the command warns and goes on with usbmuxd.
 
 The copy wins over usbmuxd because it is the record this computer paired
-last. If `pairing establish` can neither replace nor remove an older copy, it
-fails and names the file, because later commands would keep loading that old
-record. Delete the file and run the commands again. If usbmuxd also refuses
+last. If an older copy can still be read but `pairing establish` can neither
+replace nor remove it, the command fails and names the file, because later
+commands would keep loading that old record. An older copy that cannot be
+read is skipped, and lookups fall back to usbmuxd. Delete the file and run the commands again. If usbmuxd also refuses
 the new record, the command fails with the usbmuxd error and does not name
 the file. The old copy can still be there in that case. It is the file named
 after the device's UDID in the `pairing-records` directory above.
