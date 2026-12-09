@@ -84,7 +84,7 @@ struct ConnectionOptions: ParsableArguments {
 
     @Option(
         help:
-            "Existing Lockdown pairing record plist. Defaults to the record stored by usbmuxd."
+            "Existing Lockdown pairing record plist. Defaults to the record rorkdevice paired last, then to the one stored by usbmuxd."
     )
     var pairingRecord: String?
 
@@ -227,7 +227,7 @@ struct ConnectionOptions: ParsableArguments {
                 gatewayHost: userspaceGatewayHost,
                 gatewayPort: userspaceGatewayPort
             )
-            return try await DeviceClient().connect(
+            return try await commandDeviceClient().connect(
                 toRemoteServicesUsing: transport,
                 discoveryPort: remoteServiceDiscoveryPort,
                 label: label
@@ -238,12 +238,12 @@ struct ConnectionOptions: ParsableArguments {
 
     /// Opens a session and returns the selected device identifier.
     ///
-    /// usbmux-backed commands use the daemon's stored pairing record when no
-    /// file was supplied. Direct endpoints cannot query usbmux for the remote
+    /// usbmux-backed commands use the record rorkdevice paired last, or the
+    /// daemon's stored record, when no file was supplied. Direct endpoints cannot query usbmux for the remote
     /// host and therefore continue to require `--pairing-record`.
     func connectedSession(
         label: String = "rorkdevice",
-        client: DeviceClient = DeviceClient()
+        client: DeviceClient = commandDeviceClient()
     ) async throws -> (
         session: DeviceSession,
         deviceIdentifier: String
@@ -259,7 +259,7 @@ struct ConnectionOptions: ParsableArguments {
 
     /// Resolves one stable Lockdown route and its pairing record without opening TLS.
     func lockdownTarget(
-        using client: DeviceClient = DeviceClient()
+        using client: DeviceClient = commandDeviceClient()
     ) async throws -> (
         device: Device,
         pairingRecord: PairingRecord
@@ -408,7 +408,7 @@ struct List: AsyncParsableCommand {
     var json = false
 
     func run() async throws {
-        let discoveredDevices = try await DeviceClient().discoverDevices()
+        let discoveredDevices = try await commandDeviceClient().discoverDevices()
         let devices = usb
             ? discoveredDevices.filter(isUSBDevice)
             : discoveredDevices
@@ -508,7 +508,7 @@ struct Watch: AsyncParsableCommand {
     var json = false
 
     func run() async throws {
-        for try await event in DeviceClient().deviceEvents() {
+        for try await event in commandDeviceClient().deviceEvents() {
             if json {
                 var data = try deviceEventJSON(event)
                 data.append(0x0a)
@@ -588,7 +588,8 @@ struct PairingCommand: AsyncParsableCommand {
 ///
 /// The command waits for the user to respond to the Trust dialog and reuses one
 /// generated identity for every check. Successful pairing is persisted through
-/// usbmux and validated on a fresh Lockdown connection before the command exits.
+/// usbmux and in rorkdevice's own copy, then validated on a fresh Lockdown
+/// connection before the command exits.
 struct PairingEstablish: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "establish",
@@ -612,7 +613,7 @@ struct PairingEstablish: AsyncParsableCommand {
 
     /// Runs the complete pairing transaction and reports user-action phases.
     func run() async throws {
-        let client = DeviceClient()
+        let client = commandDeviceClient()
         let device = try await selectedUSBDevice(
             from: client,
             matching: udid
@@ -642,7 +643,7 @@ struct PairingEstablish: AsyncParsableCommand {
     }
 }
 
-/// Exports the complete pairing record stored by usbmux.
+/// Exports the complete pairing record that later commands use.
 struct PairingExport: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "export",
@@ -660,7 +661,7 @@ struct PairingExport: AsyncParsableCommand {
 
     /// Writes a complete XML property list without narrowing its fields.
     func run() async throws {
-        let client = DeviceClient()
+        let client = commandDeviceClient()
         let device = try await selectedUSBDevice(
             from: client,
             matching: udid
@@ -699,7 +700,7 @@ struct PairingRemove: AsyncParsableCommand {
     /// Output is written only after both stages succeed, so scripts never
     /// mistake a device-only revocation or host-storage failure for completion.
     func run() async throws {
-        let client = DeviceClient()
+        let client = commandDeviceClient()
         let device = try await selectedUSBDevice(
             from: client,
             matching: udid
@@ -1482,10 +1483,10 @@ struct TunnelStartCommand: AsyncParsableCommand {
                     of: pinned.deviceIdentifier,
                     upTo: delay,
                     initialAttachments: {
-                        Set(try await DeviceClient().discoverDevices().map(\.identifier))
+                        Set(try await commandDeviceClient().discoverDevices().map(\.identifier))
                     },
                     deviceEvents: {
-                        DeviceClient().deviceEvents()
+                        commandDeviceClient().deviceEvents()
                     }
                 )
                 if outcome == .reattached {
@@ -1541,7 +1542,7 @@ struct TunnelStartCommand: AsyncParsableCommand {
             try await serve(cycle)
             return
         }
-        let shared = try await DeviceClient().connect(
+        let shared = try await commandDeviceClient().connect(
             toRemoteServicesUsing: cycle.network,
             discoveryPort: cycle.network.configuration.serviceDiscoveryPort,
             label: "rorkdevice-agent"

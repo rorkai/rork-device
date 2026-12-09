@@ -18,6 +18,18 @@ func selectedUSBDevice(
     return selected
 }
 
+/// Creates a client that keeps rorkdevice's own copy of pairing records.
+///
+/// Apple Mobile Device Service on Windows can refuse to store or return a
+/// record the device has accepted, so every command reads and writes the copy
+/// in the user's application data. A host without such a directory falls back
+/// to usbmux alone.
+func commandDeviceClient() -> DeviceClient {
+    DeviceClient(
+        hostPairingRecordStore: try? HostPairingRecordStore.currentUser()
+    )
+}
+
 /// Writes pairing phases to stderr so stdout remains command output.
 func writePairingProgress(_ progress: DevicePairingProgress) {
     let message: String
@@ -26,6 +38,20 @@ func writePairingProgress(_ progress: DevicePairingProgress) {
         message = "Waiting for the iPhone to trust this computer."
     case .savingPairingRecord:
         message = "Saving the accepted pairing record."
+    case .hostPairingRecordNotSaved(let failure):
+        message = """
+            Could not save rorkdevice's own copy of the pairing record. \
+            \(failure.message)
+            """
+    case .usbmuxPairingRecordNotSaved(let failure):
+        let location = (try? HostPairingRecordStore.currentUser())
+            .map { " in \($0.directory.path)" } ?? ""
+        message = """
+            usbmux did not store the pairing record. \(failure.message) \
+            rorkdevice keeps its own copy\(location) and uses it for later \
+            commands. Tools that read pairing records only from usbmux \
+            cannot use this pairing.
+            """
     }
     guard let data = "rorkdevice: \(message)\n".data(
         using: .utf8
@@ -44,7 +70,7 @@ func openValidatedSavedPairingSession(
     for deviceIdentifier: String,
     label: String
 ) async throws -> DeviceSession {
-    let client = DeviceClient()
+    let client = commandDeviceClient()
     let device = try await selectedUSBDevice(
         from: client,
         matching: deviceIdentifier

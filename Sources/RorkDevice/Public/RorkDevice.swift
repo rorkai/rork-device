@@ -56,6 +56,10 @@ public final class DeviceClient {
     #if canImport(NIOPosix) && !os(WASI)
     /// Client used to discover devices and open usbmux-forwarded connections.
     private let usbmuxClient: USBMuxClient
+
+    /// rorkdevice's own copy of the pairing records it establishes, when the
+    /// caller opted in.
+    private let hostPairingRecordStore: HostPairingRecordStore?
     #endif
 
     /// Strategy used when Lockdown requires a secure service connection.
@@ -71,12 +75,19 @@ public final class DeviceClient {
     ///     Lockdown and service connections when the device asks for secure
     ///     traffic. The default inserts SwiftNIO SSL into connections opened by
     ///     the package's built-in transports.
+    ///   - hostPairingRecordStore: Where to keep a copy of every pairing
+    ///     record this client establishes. With a store, a pairing survives
+    ///     a usbmux daemon that refuses to store or return the record, and
+    ///     `pairingRecord(for:)` prefers that copy. Without one, records live
+    ///     only in usbmux.
     public init(
         usbmuxClient: USBMuxClient = USBMuxClient(),
-        secureSessionUpgrader: SecureSessionUpgrader = DefaultSecureSessionUpgrader()
+        secureSessionUpgrader: SecureSessionUpgrader = DefaultSecureSessionUpgrader(),
+        hostPairingRecordStore: HostPairingRecordStore? = nil
     ) {
         self.usbmuxClient = usbmuxClient
         self.secureSessionUpgrader = secureSessionUpgrader
+        self.hostPairingRecordStore = hostPairingRecordStore
     }
     #else
     /// Creates a client for caller-supplied device transports.
@@ -143,19 +154,45 @@ public final class DeviceClient {
         return matchingDevices.first
     }
 
-    /// Reads the Lockdown pairing record stored by the local usbmux daemon.
+    /// Reads the Lockdown pairing record for a device.
     ///
     /// This is the host credential created when the user trusted the computer.
     /// It is retrieved independently of device discovery, so callers may cache
     /// a discovered `Device` while still loading the latest stored pairing
     /// material immediately before opening a Lockdown session.
     ///
-    /// - Parameter deviceIdentifier: Device UDID used as the usbmux record key.
+    /// When the client has a host pairing-record store and that store holds a
+    /// record for the device, that record is returned. It is the one this
+    /// host paired last, and usbmux may still hold an older record it refused
+    /// to replace. Every other record comes from usbmux.
+    ///
+    /// - Parameter deviceIdentifier: Device UDID used as the record key.
     /// - Returns: Validated pairing material for the selected device.
+    /// - Throws: The usbmux error when neither source has a usable record. If
+    ///   the host copy exists but cannot be read and usbmux has no record
+    ///   either, the host copy's error is thrown instead.
     public func pairingRecord(
         for deviceIdentifier: String
     ) async throws -> PairingRecord {
-        try await usbmuxClient.pairingRecord(for: deviceIdentifier)
+        guard let hostPairingRecordStore else {
+            return try await usbmuxClient.pairingRecord(for: deviceIdentifier)
+        }
+        let hostCopyError: Error?
+        do {
+            if let record = try hostPairingRecordStore.record(
+                for: deviceIdentifier
+            ) {
+                return record
+            }
+            hostCopyError = nil
+        } catch {
+            hostCopyError = error
+        }
+        do {
+            return try await usbmuxClient.pairingRecord(for: deviceIdentifier)
+        } catch {
+            throw hostCopyError ?? error
+        }
     }
 
     /// Establishes Lockdown trust and saves the accepted host pairing record.
@@ -166,6 +203,11 @@ public final class DeviceClient {
     /// iOS is waiting for the Trust dialog, the same identity is retried over
     /// fresh Lockdown connections until the user responds or `trustTimeout`
     /// expires.
+    ///
+    /// When the client has a host pairing-record store, the accepted record is
+    /// written there as well. Either copy is enough, so a failure in one is
+    /// reported through `onProgress` and pairing fails only when neither
+    /// holds the record.
     ///
     /// Reusing one identity is essential. Generating a new identity for every
     /// retry would create repeated Trust prompts and could never confirm the
@@ -178,10 +220,11 @@ public final class DeviceClient {
     ///     remains unanswered.
     ///   - onProgress: Optional callback for user-facing pairing state.
     /// - Returns: Completed pairing material, including the device-issued
-    ///   escrow bag, after it has been saved by usbmux.
+    ///   escrow bag, after usbmux or the host store has saved it.
     /// - Throws: `LockdownPairingError` for user decisions and timeout,
-    ///   `RorkDeviceError.invalidInput` for unsupported routes, or underlying
-    ///   transport and certificate errors.
+    ///   `RorkDeviceError.invalidInput` for unsupported routes, the usbmux
+    ///   error when no copy of the accepted record could be saved, or
+    ///   underlying transport and certificate errors.
     #if !os(WASI)
     public func pair(
         with device: Device,
@@ -225,10 +268,30 @@ public final class DeviceClient {
             onProgress: onProgress
         )
         onProgress?(.savingPairingRecord)
-        try await usbmuxClient.savePairingRecord(
-            acceptedRecord,
-            forDeviceID: deviceID
-        )
+        var savedHostCopy = false
+        if let hostPairingRecordStore {
+            do {
+                try hostPairingRecordStore.save(acceptedRecord)
+                savedHostCopy = true
+            } catch {
+                onProgress?(
+                    .hostPairingRecordNotSaved(RorkDeviceFailure(error))
+                )
+            }
+        }
+        do {
+            try await usbmuxClient.savePairingRecord(
+                acceptedRecord,
+                forDeviceID: deviceID
+            )
+        } catch {
+            guard savedHostCopy else {
+                throw error
+            }
+            onProgress?(
+                .usbmuxPairingRecordNotSaved(RorkDeviceFailure(error))
+            )
+        }
         return acceptedRecord
     }
     #endif
@@ -244,6 +307,11 @@ public final class DeviceClient {
     /// `Unpair`, the storage error is propagated and the stale host record
     /// remains available for explicit cleanup through `USBMuxClient`.
     ///
+    /// When the client has a host pairing-record store, the identity revoked
+    /// is the one `pairingRecord(for:)` returns, and the host copy is removed
+    /// along with the usbmux record. Both removals are attempted even if one
+    /// of them fails.
+    ///
     /// - Parameter device: usbmux-backed device returned by
     ///   `discoverDevices()`.
     /// - Throws: `RorkDeviceError.invalidInput` for unsupported routes,
@@ -256,7 +324,7 @@ public final class DeviceClient {
                 "Lockdown unpairing requires a usbmux device."
             )
         }
-        let pairingRecord = try await usbmuxClient.pairingRecord(
+        let pairingRecord = try await pairingRecord(
             for: device.identifier
         )
         let transport = USBMuxDeviceTransport(
@@ -267,9 +335,18 @@ public final class DeviceClient {
             pairingRecord,
             using: transport
         )
+        var hostCopyError: Error?
+        do {
+            try hostPairingRecordStore?.removeRecord(for: device.identifier)
+        } catch {
+            hostCopyError = error
+        }
         try await usbmuxClient.removePairingRecord(
             for: device.identifier
         )
+        if let hostCopyError {
+            throw hostCopyError
+        }
     }
 
     /// Streams device attach and detach events from the local usbmux endpoint.
@@ -765,9 +842,25 @@ public enum DevicePairingProgress: Equatable, Sendable {
     /// iOS has displayed a Trust dialog and is waiting for the user's decision.
     case waitingForUserConfirmation
 
-    /// Lockdown accepted the identity and usbmux is persisting the completed
-    /// pairing record.
+    /// Lockdown accepted the identity and the completed pairing record is
+    /// being saved.
     case savingPairingRecord
+
+    /// The host pairing-record store could not save the accepted record.
+    ///
+    /// Pairing continues as long as usbmux stores the record. The store also
+    /// tries to remove any older copy for the device, so that copy does not
+    /// shadow the record usbmux holds.
+    case hostPairingRecordNotSaved(RorkDeviceFailure)
+
+    /// usbmux refused or failed to store the accepted record, and the host
+    /// pairing-record store holds it instead.
+    ///
+    /// For a refusal, the failure's `details.status` carries the usbmux
+    /// result code. Apple Mobile Device Service on Windows answers with Win32
+    /// codes such as 22 (`ERROR_BAD_COMMAND`). Other host tools that read
+    /// records only from usbmux cannot use this pairing.
+    case usbmuxPairingRecordNotSaved(RorkDeviceFailure)
 }
 
 /// Public device identity fields used to create Lockdown pairing material.
