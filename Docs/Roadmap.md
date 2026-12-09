@@ -169,7 +169,7 @@ API boundaries:
 - Packet-interface adapters for supported host environments.
 - Richer usbmuxd discovery and Wi-Fi sync discovery.
 - Syslog relay and crash report retrieval.
-- Developer image mounting, screenshots, and debugserver proxying.
+- Screenshots and debugserver proxying.
 - Backup, restore, diagnostics, and recovery services.
 
 ## Compatibility Strategy
