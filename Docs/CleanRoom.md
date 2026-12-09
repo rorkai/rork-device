@@ -18,7 +18,7 @@ Don't open, read, port or translate another implementation of these protocols, i
 
 A reviewer should be able to see where each new or changed behavior came from. For a behavior you observed, give the command you ran, the device model and OS version, and the reply, error or log lines it produced. For a documented behavior, link the page. This usually belongs under Change or Testing, and a commit body can carry the same note.
 
-Replace UDIDs, ECIDs, serial numbers and other device identifiers with made-up values before they go into a pull request, a test fixture or a log excerpt. When the sources leave a behavior unexplained, say so under Known issues rather than guessing.
+Before a reply, a capture or a log excerpt goes into a pull request or a test fixture, remove pairing records, private keys, certificates and other credentials from it, and replace UDIDs, ECIDs, serial numbers and other device identifiers with made-up values. When the sources leave a behavior unexplained, say so under Known issues rather than guessing.
 
 ## Third-party code
 
