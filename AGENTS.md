@@ -8,6 +8,12 @@ Don't name or describe the company's private products, internal services or cust
 
 Explain a change through rorkdevice itself and the systems it talks to, such as the command that failed, the error it returned, the iOS, macOS or Windows version, and the Apple service involved. When a bug shows up in an app built on rorkdevice, describe the conditions that trigger it in rorkdevice, not the app or who hit it. Write "On some Windows 11 PCs, `SavePairRecord` fails with 183" rather than naming the app that failed to install.
 
+## Work clean room
+
+rorkdevice is written from scratch, so its code stays original and carries no other project's licence. Don't read how other projects implement these protocols in other languages, such as libimobiledevice in C, pymobiledevice3 in Python or go-ios in Go. Don't open their source, and don't port or translate it.
+
+Do the research yourself. Find out how a device or an Apple service behaves by running rorkdevice against it and reading what comes back, such as the replies, the logs and captured traffic, and from Apple's own documentation. Bug reports and forum posts that describe what a service did are fine to read, as long as they don't quote another project's code.
+
 ## Write plain prose
 
 Pull request descriptions, review replies, commit messages, the README and doc comments are read by people who have none of your context. Write them as plain, short, complete sentences that a careful engineer would write, in the order the reader needs them.
