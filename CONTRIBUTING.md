@@ -35,8 +35,11 @@ Report security problems privately instead. See [SECURITY.md](SECURITY.md).
    read`, with a body that says why.
 3. Update the docs in `Docs/` when you change a command, an output format or
    a public API.
-4. Describe the pull request under the headings Problem, Change, Testing and
-   Known issues. Under Testing, list what you ran and what it showed.
+4. Describe the pull request as the
+   [template](.github/pull_request_template.md) shows. Open with a one- or
+   two-sentence summary, then the headings Problem, Solution, Verification
+   and an optional Notes, in at most 200 words. Under Verification, say where
+   you checked the change and what it showed.
 
 By contributing, you agree that your work is licensed under the
 [Apache License 2.0](LICENSE).
