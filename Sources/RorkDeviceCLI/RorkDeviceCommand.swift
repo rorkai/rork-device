@@ -1373,7 +1373,7 @@ struct TunnelStartCommand: AsyncParsableCommand {
     ///
     /// The wind-down is bounded because establishment steps that do not
     /// observe cancellation promptly must not keep an unsupervised process
-    /// alive. A cancelled grace timer means the tunnel wound down first and
+    /// alive. A canceled grace timer means the tunnel wound down first and
     /// the orderly path owns the exit.
     private func runSupervised(
         identity: RemotePairingIdentity,
@@ -1411,7 +1411,7 @@ struct TunnelStartCommand: AsyncParsableCommand {
             // The supervisor is gone and the tunnel wound down in time, so
             // exit cleanly and nothing records this as a crash. Cancellation is
             // matched through `isCancelled` rather than error type because a
-            // cancelled establishment step can surface as a transport error
+            // canceled establishment step can surface as a transport error
             // from the connection teardown instead of `CancellationError`.
         }
     }

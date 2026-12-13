@@ -755,7 +755,7 @@ public final class DeviceSession: @unchecked Sendable {
         }
         // A device may close an app-service stream after a process-control
         // invocation. Isolating each signal prevents that lifecycle from
-        // cancelling signals for other processes in the same application.
+        // canceling signals for other processes in the same application.
         for process in processes {
             let signalService = try await openCoreDeviceApplicationService()
             do {

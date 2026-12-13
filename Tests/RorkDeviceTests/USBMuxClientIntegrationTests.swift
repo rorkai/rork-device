@@ -396,7 +396,7 @@ final class USBMuxClientIntegrationTests: XCTestCase {
         XCTAssertNil(second)
     }
 
-    func testDeviceEventsClosesListenSocketWhenCancelled() async throws {
+    func testDeviceEventsClosesListenSocketWhenCanceled() async throws {
         let daemon = try FakeUSBMuxDaemon(keepListenOpenAfterEvents: true)
         defer { daemon.stop() }
         let client = USBMuxClient(host: "127.0.0.1", port: daemon.port)

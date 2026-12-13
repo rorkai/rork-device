@@ -56,7 +56,7 @@ public final class TunnelAgentSessionGate: @unchecked Sendable {
     ///
     /// - Parameter patience: How long a request may wait for the tunnel to
     ///   come back before failing.
-    /// - Throws: `CancellationError` when the waiting task is cancelled, or
+    /// - Throws: `CancellationError` when the waiting task is canceled, or
     ///   `RorkDeviceError.tunnelUnavailable` carrying the last known loss
     ///   failure on timeout.
     public func waitForSession(upTo patience: Duration) async throws -> DeviceSession {
@@ -73,12 +73,12 @@ public final class TunnelAgentSessionGate: @unchecked Sendable {
             await withCheckedContinuation { continuation in
                 // The session check and waiter registration share one
                 // critical section, so a publish cannot slip between them.
-                // A task already cancelled on entry had its `onCancel` run
+                // A task already canceled on entry had its `onCancel` run
                 // before this closure, which found no waiter to expire, so
                 // the cancellation check must repeat inside the lock.
                 enum Claim {
                     case session(DeviceSession)
-                    case cancelled
+                    case canceled
                     case registered
                 }
                 let claim: Claim = lock.withLock {
@@ -86,7 +86,7 @@ public final class TunnelAgentSessionGate: @unchecked Sendable {
                         return .session(session)
                     }
                     if Task.isCancelled {
-                        return .cancelled
+                        return .canceled
                     }
                     waiters[id] = continuation
                     return .registered
@@ -94,7 +94,7 @@ public final class TunnelAgentSessionGate: @unchecked Sendable {
                 switch claim {
                 case .session(let session):
                     continuation.resume(returning: session)
-                case .cancelled:
+                case .canceled:
                     continuation.resume(returning: nil)
                 case .registered:
                     break

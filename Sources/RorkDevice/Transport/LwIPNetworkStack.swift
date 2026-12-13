@@ -435,7 +435,7 @@ final class LwIPConnectionState: @unchecked Sendable {
     /// Continuation waiting for the initial TCP handshake.
     private var connectionWaiter: CheckedContinuation<Void, Error>?
 
-    /// Cancellable task enforcing the initial TCP handshake deadline.
+    /// Cancelable task enforcing the initial TCP handshake deadline.
     private var connectionTimeoutTask: Task<Void, Never>?
 
     /// Exact-read continuation, limited to one active protocol reader.

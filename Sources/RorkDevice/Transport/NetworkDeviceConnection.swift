@@ -163,7 +163,7 @@ final class NetworkDeviceConnection: DeviceConnection {
                         )))
                     case .cancelled:
                         waiter.resume(with: .failure(RorkDeviceError.transport(
-                            "TLS connection was cancelled."
+                            "TLS connection was canceled."
                         )))
                     default:
                         break

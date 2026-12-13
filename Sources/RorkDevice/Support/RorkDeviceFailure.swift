@@ -134,7 +134,7 @@ public struct RorkDeviceFailure: Equatable, Sendable, Codable {
         /// A requested local port is already in use.
         case portUnavailable = "port-unavailable"
 
-        /// The operation was cancelled.
+        /// The operation was canceled.
         case cancelled = "cancelled"
 
         /// The failure has no more specific classification.
@@ -259,7 +259,7 @@ public struct RorkDeviceFailure: Equatable, Sendable, Codable {
         if let convertible = error as? any RorkDeviceFailureConvertible {
             self = convertible.failure
         } else if error is CancellationError {
-            self.init(code: .cancelled, message: "The operation was cancelled.")
+            self.init(code: .cancelled, message: "The operation was canceled.")
         } else {
             self.init(code: .unknown, message: String(describing: error))
         }
