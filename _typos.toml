@@ -1,0 +1,78 @@
+[files]
+ignore-hidden = false
+extend-exclude = [
+  ".git/",
+  "Sources/RorkDeviceLwIP/Vendor/",
+  "ThirdPartyLicenses/",
+]
+
+[default]
+locale = "en-us"
+extend-ignore-re = [
+  "(?s)-----BEGIN [A-Z ]+-----.*?-----END [A-Z ]+-----",
+  "\\.cancelled\\b",
+  "case cancelled = \"cancelled\"",
+]
+extend-ignore-identifiers-re = [
+  "^(LWIP_)?ND6_",
+]
+
+[default.extend-identifiers]
+isCancelled = "isCancelled"
+Secur32 = "Secur32"
+
+[default.extend-words]
+bord = "bord"
+buid = "buid"
+clas = "clas"
+mis = "mis"
+udid = "udid"
+
+amongst = "among"
+analogue = "analog"
+authoriser = "authorizer"
+cancellable = "cancelable"
+cancelled = "canceled"
+cancelling = "canceling"
+catalogue = "catalog"
+catalogues = "catalogs"
+colourise = "colorize"
+colourised = "colorized"
+deserialisation = "deserialization"
+deserialise = "deserialize"
+deserialised = "deserialized"
+deserialiser = "deserializer"
+deserialises = "deserializes"
+deserialising = "deserializing"
+finaliser = "finalizer"
+grey = "gray"
+greyed = "grayed"
+greys = "grays"
+greyscale = "grayscale"
+initialiser = "initializer"
+initialisers = "initializers"
+learnt = "learned"
+memoisation = "memoization"
+memoise = "memoize"
+memoised = "memoized"
+parameterise = "parameterize"
+parameterised = "parameterized"
+programme = "program"
+programmes = "programs"
+reinitialise = "reinitialize"
+reinitialised = "reinitialized"
+serialisable = "serializable"
+serialiser = "serializer"
+serialisers = "serializers"
+spelt = "spelled"
+tokenisation = "tokenization"
+tokenise = "tokenize"
+tokenised = "tokenized"
+tokeniser = "tokenizer"
+uninitialised = "uninitialized"
+unmarshalled = "unmarshaled"
+unmarshalling = "unmarshaling"
+virtualise = "virtualize"
+virtualised = "virtualized"
+visualiser = "visualizer"
+whilst = "while"

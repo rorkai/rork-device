@@ -17,6 +17,16 @@ The tests do not need a device. They run each protocol against fake service
 peers and recorded fixtures. CI runs them on macOS and Windows for every pull
 request, and also builds and checks the release binaries.
 
+CI also checks spelling in US English. Run the same check with
+[typos](https://github.com/crate-ci/typos) 1.53.0 from the repository root,
+and add `-w` to fix what it reports. `_typos.toml` skips the bundled lwIP
+sources and third-party licenses, and accepts protocol names such as UDID and
+BUID as Apple spells them.
+
+```sh
+typos
+```
+
 ## Layout
 
 | Path | Contents |

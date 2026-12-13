@@ -12,6 +12,10 @@ Explain a change through rorkdevice itself and the systems it talks to, such as 
 
 rorkdevice is developed clean room. Learn how a device or an Apple service behaves by running rorkdevice against it and from published documentation. You can also run another tool against the same device as a black box and compare the replies, as long as you don't read its code. Don't open, read, port or translate another implementation of these protocols in any language, Swift included, and don't ask a code-search or code-wiki service to summarize one. [Docs/CleanRoom.md](Docs/CleanRoom.md) lists the sources you can use and explains how to show in a pull request where a behavior came from.
 
+## Write US English
+
+Write code, identifiers, tests, docs, commit messages, pull request text and review replies in US English, such as color, behavior, license and canceled. CI runs [typos](https://github.com/crate-ci/typos) with the configuration in [`_typos.toml`](_typos.toml), which also rejects British spellings that typos accepts on its own. Names that come from an Apple API, a protocol or a published output format keep their spelling, such as `Task.isCancelled` and `RorkDeviceFailure.Code.cancelled`.
+
 ## Write plain prose
 
 Pull request descriptions, review replies, commit messages, the README and doc comments are read by people who have none of your context. Write them as plain, short, complete sentences that a careful engineer would write, in the order the reader needs them.
