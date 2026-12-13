@@ -85,7 +85,7 @@ final class TunnelAgentSessionGateTests: XCTestCase {
         }
     }
 
-    func testACancelledWaiterStopsWaitingPromptly() async throws {
+    func testACanceledWaiterStopsWaitingPromptly() async throws {
         let gate = TunnelAgentSessionGate()
         let waiting = Task {
             try await gate.waitForSession(upTo: .seconds(60))

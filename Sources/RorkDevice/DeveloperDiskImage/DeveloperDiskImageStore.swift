@@ -376,7 +376,7 @@ private final class DeveloperDiskImageDownloadDelegate:
         self.maximumByteCount = maximumByteCount
     }
 
-    /// Whether this delegate cancelled a download after exceeding its limit.
+    /// Whether this delegate canceled a download after exceeding its limit.
     var didExceedLimit: Bool {
         lock.withLock { exceededLimit }
     }

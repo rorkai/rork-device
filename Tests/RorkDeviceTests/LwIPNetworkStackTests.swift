@@ -8,15 +8,15 @@ final class LwIPNetworkStackTests: XCTestCase {
         let timeoutStarted = expectation(
             description: "Connection timeout task started."
         )
-        let timeoutCancelled = expectation(
-            description: "Connection timeout task was cancelled."
+        let timeoutCanceled = expectation(
+            description: "Connection timeout task was canceled."
         )
         let state = LwIPConnectionState { _ in
             timeoutStarted.fulfill()
             try await withTaskCancellationHandler {
                 try await Task.sleep(for: .seconds(30))
             } onCancel: {
-                timeoutCancelled.fulfill()
+                timeoutCanceled.fulfill()
             }
         }
         let connectionTask = Task {
@@ -27,7 +27,7 @@ final class LwIPNetworkStackTests: XCTestCase {
         state.handleConnected()
 
         try await connectionTask.value
-        await fulfillment(of: [timeoutCancelled], timeout: 1)
+        await fulfillment(of: [timeoutCanceled], timeout: 1)
     }
 
     func testConnectionUsesItsOwningInterfaceWhenAddressesOverlap() async throws {

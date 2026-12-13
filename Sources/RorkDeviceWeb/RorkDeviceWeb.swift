@@ -194,7 +194,7 @@ public enum WebUSB {
     ///
     /// - Returns: User-selected Apple device.
     /// - Throws: `WebUSBError.unavailable`, a browser rejection when the picker
-    ///   is cancelled or denied, or a malformed-response error.
+    ///   is canceled or denied, or a malformed-response error.
     @MainActor
     public static func requestDevice() async throws -> WebUSBDevice {
         guard let usb = JSObject.global.navigator.object?.usb.object else {

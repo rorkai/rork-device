@@ -41,7 +41,7 @@
 /// Disables autonomous IPv6 configuration and packet transformations.
 ///
 /// CoreDevice provides fixed point-to-point addresses and complete packets.
-/// Fragmentation, reassembly, multicast discovery, DHCP, and neighbor queueing
+/// Fragmentation, reassembly, multicast discovery, DHCP, and neighbor queuing
 /// would add state that the tunnel neither requires nor advertises.
 ///
 /// There are no router advertisements inside the tunnel. With RA updates

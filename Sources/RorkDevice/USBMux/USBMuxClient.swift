@@ -308,7 +308,7 @@ public final class USBMuxClient: Sendable {
     ///
     /// The stream sends a `Listen` request to the configured usbmux endpoint and
     /// yields attach/detach events until the daemon closes the connection, the
-    /// consumer cancels iteration, or a protocol error occurs. Cancelling the
+    /// consumer cancels iteration, or a protocol error occurs. Canceling the
     /// returned sequence closes the underlying listen socket so a suspended read
     /// does not keep the daemon connection alive.
     ///
@@ -492,14 +492,14 @@ private actor USBMuxRequestTagGenerator {
 private final class USBMuxListenConnectionState: @unchecked Sendable {
     private let lock = NSLock()
     private var connection: DeviceConnection?
-    private var cancelled = false
+    private var canceled = false
 
-    /// Stores the listen connection unless the stream was already cancelled.
+    /// Stores the listen connection unless the stream was already canceled.
     func install(_ connection: DeviceConnection) -> Bool {
         lock.lock()
         defer { lock.unlock() }
 
-        guard !cancelled else {
+        guard !canceled else {
             return false
         }
         self.connection = connection
@@ -515,11 +515,11 @@ private final class USBMuxListenConnectionState: @unchecked Sendable {
         lock.unlock()
     }
 
-    /// Marks the stream cancelled and closes any installed listen connection.
+    /// Marks the stream canceled and closes any installed listen connection.
     func cancel() {
         let connectionToClose: DeviceConnection?
         lock.lock()
-        cancelled = true
+        canceled = true
         connectionToClose = connection
         connection = nil
         lock.unlock()
