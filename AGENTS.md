@@ -14,7 +14,7 @@ rorkdevice is developed clean room. Learn how a device or an Apple service behav
 
 ## Write US English
 
-Write code, identifiers, tests, docs, commit messages, pull request text and review replies in US English, such as color, behavior, license and canceled. CI runs [typos](https://github.com/crate-ci/typos) with the configuration in [`_typos.toml`](_typos.toml), which also rejects British spellings that typos accepts on its own. Names that come from an Apple API, a protocol or a published output format keep their spelling, such as `Task.isCancelled` and `RorkDeviceFailure.Code.cancelled`.
+Write code, identifiers, tests, docs, commit messages, pull request text and review replies in US English, such as color, behavior, license and canceled. CI runs [typos](https://github.com/crate-ci/typos) with the configuration in [`.typos.toml`](.typos.toml), which also rejects British spellings that typos accepts on its own. Names that come from an Apple API, a protocol or a published output format keep their spelling, such as `Task.isCancelled` and `RorkDeviceFailure.Code.cancelled`.
 
 ## Write plain prose
 
