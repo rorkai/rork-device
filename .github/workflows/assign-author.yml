@@ -1,0 +1,108 @@
+name: Assign author
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      assign:
+        description: Assign for real. Left off, the run prints counts and changes nothing.
+        type: boolean
+        default: false
+      state:
+        description: Which existing pull requests to go over
+        type: choice
+        options: [all, open, closed]
+        default: all
+
+permissions: {}
+
+concurrency:
+  group: assign-author-${{ github.event.pull_request.number || 'existing' }}
+  cancel-in-progress: false
+
+jobs:
+  assign:
+    name: Assign pull requests to their authors
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-slim
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 15 || 5 }}
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Assign pull requests to their authors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ASSIGN: ${{ github.event_name != 'workflow_dispatch' || inputs.assign }}
+          PR_STATE: ${{ inputs.state }}
+        run: |
+          set -euo pipefail
+          fields='[.number, .state, (.user.login // "unknown"), (.user.type // "unknown"), (.assignees | length)] | @tsv'
+          if [ -n "$PR_NUMBER" ]; then
+            pulls=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq "$fields")
+          else
+            pulls=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=$PR_STATE&sort=created&direction=asc&per_page=100" --jq ".[] | $fields")
+          fi
+          if [ "$ASSIGN" = true ]; then verb=assigned; else verb="would assign"; fi
+          declare -A accepted=() people=()
+          open=0 closed=0 has_assignee=0 not_person=0 not_assignable=0
+          while IFS=$'\t' read -r number state login type assignees; do
+            [ -n "$number" ] || continue
+            if [ "$assignees" -gt 0 ]; then
+              has_assignee=$((has_assignee + 1))
+              echo "#$number ($state) by $login: skipped, it already has an assignee"
+              continue
+            fi
+            if [ "$type" != User ]; then
+              not_person=$((not_person + 1))
+              echo "#$number ($state) by $login: skipped, the author is not a person"
+              continue
+            fi
+            if [ -z "${accepted[$login]:-}" ]; then
+              status=$(gh api --include "repos/$GITHUB_REPOSITORY/assignees/$login" 2>/dev/null | head -n 1 | cut -d ' ' -f 2 || true)
+              case $status in
+                204) accepted[$login]=yes ;;
+                404) accepted[$login]=no ;;
+                *)
+                  echo "::error::The check whether $login can be assigned returned ${status:-no status}."
+                  exit 1
+                  ;;
+              esac
+            fi
+            if [ "${accepted[$login]}" = yes ] && [ "$ASSIGN" = true ]; then
+              if [ -z "$PR_NUMBER" ]; then
+                quota=$(gh api rate_limit --jq '.resources.core | "\(.remaining) \(.limit) \(.reset)"')
+                read -r remaining limit reset <<< "$quota"
+                if [ $((remaining * 2)) -lt "$limit" ]; then
+                  printf -v resume '%(%H:%M)T' "$reset"
+                  echo "::warning::Stopped with $remaining of $limit API requests left this hour, so other workflows keep the rest. Start the run again after $resume UTC."
+                  break
+                fi
+              fi
+              current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.assignees | length')
+              if [ "$current" -gt 0 ]; then
+                has_assignee=$((has_assignee + 1))
+                echo "#$number ($state) by $login: skipped, it already has an assignee"
+                continue
+              fi
+              now_assigned=$(gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$number/assignees" -f "assignees[]=$login" --jq '.assignees[].login')
+              grep -qixF "$login" <<< "$now_assigned" || accepted[$login]=no
+              sleep 1
+            fi
+            if [ "${accepted[$login]}" = no ]; then
+              not_assignable=$((not_assignable + 1))
+              echo "#$number ($state) by $login: skipped, GitHub will not accept the author as an assignee"
+              continue
+            fi
+            people[$login]=1
+            if [ "$state" = open ]; then open=$((open + 1)); else closed=$((closed + 1)); fi
+            echo "#$number ($state) by $login: $verb"
+          done <<< "$pulls"
+          if [ "$ASSIGN" != true ]; then
+            echo "Dry run, nothing changed. Tick assign to assign."
+          fi
+          echo "${verb^} $((open + closed)) pull requests ($open open, $closed closed) to ${#people[@]} people."
+          echo "Skipped $has_assignee that already have an assignee."
+          echo "Skipped $not_person whose author is not a person."
+          echo "Skipped $not_assignable whose author GitHub will not accept as an assignee."
