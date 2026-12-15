@@ -1,7 +1,7 @@
 name: Assign author
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
@@ -24,7 +24,7 @@ concurrency:
 jobs:
   assign:
     name: Assign pull requests to their authors
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-slim
     timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 15 || 5 }}
     permissions:
