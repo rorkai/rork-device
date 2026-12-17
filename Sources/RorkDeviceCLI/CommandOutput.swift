@@ -29,12 +29,15 @@ enum CommandOutput {
     }
 
     /// Writes one item and a newline to the command's output, matching the
-    /// single-argument shape of `Swift.print`.
+    /// single-argument shape of `Swift.print`. Each line is flushed because a
+    /// piped standard output is block-buffered, and a caller that kills a
+    /// timed-out command would otherwise never see its progress lines.
     static func print(_ item: Any) {
         if let sink {
             sink(Data((String(describing: item) + "\n").utf8))
             return
         }
         Swift.print(item)
+        fflush(stdout)
     }
 }
