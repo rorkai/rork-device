@@ -110,7 +110,10 @@ final class CoreDeviceApplicationService {
     /// Lists installed applications visible to CoreDevice.
     ///
     /// All device categories are requested because process-control workflows
-    /// need to resolve user, system, and internal bundle paths.
+    /// need to resolve user, system, and internal bundle paths. Requiring
+    /// container access would leave out system apps and apps that were not
+    /// installed for development. iOS 27.0.1 rejects a request without the
+    /// container and app group keys, even when their value is `false`.
     ///
     /// - Parameter type: Public application class to retain.
     /// - Returns: CoreDevice metadata for matching installed applications.
@@ -121,10 +124,13 @@ final class CoreDeviceApplicationService {
             feature: "com.apple.coredevice.feature.listapps",
             input: .dictionary([
                 "includeAppClips": .bool(true),
+                "includeAppGroupIdentifiers": .bool(false),
+                "includeContainerPaths": .bool(false),
                 "includeDefaultApps": .bool(true),
                 "includeHiddenApps": .bool(true),
                 "includeInternalApps": .bool(true),
                 "includeRemovableApps": .bool(true),
+                "requireContainerAccess": .bool(false),
             ])
         )
         guard case let .array(entries) = output else {

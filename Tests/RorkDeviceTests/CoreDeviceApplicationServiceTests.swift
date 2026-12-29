@@ -76,6 +76,9 @@ final class CoreDeviceApplicationServiceTests: XCTestCase {
         XCTAssertEqual(input["includeHiddenApps"], .bool(true))
         XCTAssertEqual(input["includeInternalApps"], .bool(true))
         XCTAssertEqual(input["includeDefaultApps"], .bool(true))
+        XCTAssertEqual(input["includeAppGroupIdentifiers"], .bool(false))
+        XCTAssertEqual(input["includeContainerPaths"], .bool(false))
+        XCTAssertEqual(input["requireContainerAccess"], .bool(false))
     }
 
     func testLaunchesApplicationAndReturnsProcessIdentifier() async throws {
