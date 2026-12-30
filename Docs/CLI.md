@@ -152,8 +152,9 @@ These groups have their own pages.
 
 Commands with `--json` write one JSON document, or one JSON object per line
 for streams, to standard output. `install` and `uninstall` print their
-progress on standard output too. Progress from `pairing` and `tunnel` goes to
-standard error. A failed command exits with a non-zero status and prints
-`Error: <message>` on standard error. Set `RORKDEVICE_FAILURE_FORMAT=json` to
-also get a machine-readable failure line, described in
-[Failures](Failures.md).
+progress on standard output too. Each line is written as soon as it is
+printed, even when standard output is a pipe or a file. Progress from
+`pairing` and `tunnel` goes to standard error. A failed command exits with a
+non-zero status and prints `Error: <message>` on standard error. Set
+`RORKDEVICE_FAILURE_FORMAT=json` to also get a machine-readable failure line,
+described in [Failures](Failures.md).
