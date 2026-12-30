@@ -229,15 +229,15 @@ final class TunnelAgentRunOperationTests: XCTestCase {
 
 /// The command-output capture used by in-process runs.
 final class CommandOutputTests: XCTestCase {
-    func testWritesReachTheInstalledSinkInsteadOfStandardOutput() throws {
-        let captured = LockedLines()
+    func testWritesReachTheBoundCaptureInsteadOfStandardOutput() throws {
+        let capture = RunOutputCapture()
 
-        try CommandOutput.$sink.withValue(captured.append) {
+        try CommandOutput.$capture.withValue(capture) {
             try CommandOutput.write(contentsOf: Data("line".utf8))
             CommandOutput.print("printed")
         }
 
-        XCTAssertEqual(captured.utf8Strings(), ["line", "printed\n"])
+        XCTAssertEqual(capture.utf8String(), "lineprinted\n")
     }
 }
 
@@ -306,24 +306,6 @@ private struct RunErasedPayload: Encodable {
 
     func encode(to encoder: Encoder) throws {
         try payload.encode(to: encoder)
-    }
-}
-
-/// Collects captured output lines behind a lock.
-private final class LockedLines: @unchecked Sendable {
-    private let lock = NSLock()
-    private var lines: [Data] = []
-
-    func append(_ line: Data) {
-        lock.withLock {
-            lines.append(line)
-        }
-    }
-
-    func utf8Strings() -> [String] {
-        lock.withLock {
-            lines.compactMap { String(data: $0, encoding: .utf8) }
-        }
     }
 }
 

@@ -5,15 +5,20 @@ import Foundation
 ///
 /// Commands run in their own process almost always, and there the functions
 /// below write to standard output exactly as before. When the tunnel agent
-/// runs a command in-process for the `run` operation, it binds `sink` for
+/// runs a command in-process for the `run` operation, it binds `capture` for
 /// the duration of that request, so the command's output becomes the reply
 /// payload instead of interleaving with the agent's machine-readable stdout.
 /// The binding is a task local, which scopes it to one request even while
 /// other requests run concurrently.
 enum CommandOutput {
-    /// Receives the running command's output while bound, replacing
+    /// Collects the running command's output while bound, replacing
     /// standard output.
-    @TaskLocal static var sink: (@Sendable (Data) -> Void)?
+    ///
+    /// This is an object and not a closure because of a bug in the Swift 6.3
+    /// compiler. In an optimized build, binding a closure to a task local from
+    /// async code crashes on macOS 13 and 14. Swift 6.4 has the fix, see
+    /// https://github.com/swiftlang/swift/pull/88321.
+    @TaskLocal static var capture: RunOutputCapture?
 
     /// Writes raw bytes to the command's output.
     ///
@@ -21,8 +26,8 @@ enum CommandOutput {
     /// call sites in command bodies textually identical to what they
     /// replaced.
     static func write(contentsOf data: Data) throws {
-        if let sink {
-            sink(data)
+        if let capture {
+            capture.append(data)
             return
         }
         try FileHandle.standardOutput.write(contentsOf: data)
@@ -31,8 +36,8 @@ enum CommandOutput {
     /// Writes one item and a newline to the command's output, matching the
     /// single-argument shape of `Swift.print`.
     static func print(_ item: Any) {
-        if let sink {
-            sink(Data((String(describing: item) + "\n").utf8))
+        if let capture {
+            capture.append(Data((String(describing: item) + "\n").utf8))
             return
         }
         Swift.print(item)
