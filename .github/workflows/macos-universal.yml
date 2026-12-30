@@ -124,7 +124,7 @@ jobs:
 
   publish-macos:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: build-test-package
+    needs: [build-test-package, test-optimized]
     runs-on: blacksmith-6vcpu-macos-latest
     permissions:
       actions: write
