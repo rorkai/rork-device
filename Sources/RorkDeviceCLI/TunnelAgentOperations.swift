@@ -96,7 +96,7 @@ enum TunnelAgentOperations {
     /// The argv is parsed with the same command tree the shell uses, and the
     /// command's output becomes the reply's `output` field. Two task locals
     /// carry the request's environment. The shared session replaces the
-    /// command's own dialing, and the output sink captures what the command
+    /// command's own dialing, and the output capture holds what the command
     /// would have written to standard output, which must not interleave with
     /// the agent's machine-readable channel.
     private static func runHandler(
@@ -126,7 +126,7 @@ enum TunnelAgentOperations {
             let session = try await gate.waitForSession(upTo: patience)
             let capture = RunOutputCapture()
             try await ConnectionOptions.$injectedSession.withValue(session) {
-                try await CommandOutput.$sink.withValue(capture.append) {
+                try await CommandOutput.$capture.withValue(capture) {
                     if var asyncCommand = command as? any AsyncParsableCommand {
                         try await asyncCommand.run()
                     } else {
@@ -211,7 +211,7 @@ private struct RunPayload: Encodable {
 }
 
 /// Accumulates a command's captured output across concurrent writes.
-private final class RunOutputCapture: @unchecked Sendable {
+final class RunOutputCapture: @unchecked Sendable {
     private let lock = NSLock()
     private var buffer = Data()
 
