@@ -285,5 +285,5 @@ func pairingDiagnosticText(
 private func printPairingDiagnosticReport(
     _ report: PairingDiagnosticReport
 ) {
-    print(pairingDiagnosticText(report))
+    CommandOutput.print(pairingDiagnosticText(report))
 }

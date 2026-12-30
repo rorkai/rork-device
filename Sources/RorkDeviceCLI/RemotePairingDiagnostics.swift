@@ -458,6 +458,6 @@ private func writeRemotePairingDiagnosticReport(
             contentsOf: Data([0x0a])
         )
     } else {
-        print(remotePairingDiagnosticText(report))
+        CommandOutput.print(remotePairingDiagnosticText(report))
     }
 }

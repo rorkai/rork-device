@@ -30,11 +30,15 @@ enum CommandOutput {
 
     /// Writes one item and a newline to the command's output, matching the
     /// single-argument shape of `Swift.print`.
+    ///
+    /// Each line is flushed. The C library buffers standard output when it is
+    /// a pipe or a file, and a command that is killed loses what it holds.
     static func print(_ item: Any) {
         if let sink {
             sink(Data((String(describing: item) + "\n").utf8))
             return
         }
         Swift.print(item)
+        fflush(stdout)
     }
 }
